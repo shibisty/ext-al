@@ -1,9 +1,9 @@
 import { BASE_TUNING, type ModeConfig } from './mode-config';
 
 /**
- * Максимальное выравнивание: короткое окно, быстрые реакции, сильное сжатие.
- * Замер на синтетике: ≈ 40–45% исходного LRA (цель 30% недостижима без
- * «задавливания» всего сигнала, см. README).
+ * Maximum leveling: short window, fast reactions, strong compression.
+ * Measured on synthetic audio: ≈ 40–45% of the original LRA (the 30% goal is out of reach
+ * without squashing the whole signal, see README).
  */
 export const MAXIMUM_MODE: ModeConfig = {
   id: 'maximum',

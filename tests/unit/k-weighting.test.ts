@@ -9,7 +9,7 @@ function sine(freq: number, amplitude: number, seconds = 2, fs = FS): Float32Arr
   return Float32Array.from({ length: n }, (_, i) => amplitude * Math.sin((2 * Math.PI * freq * i) / fs));
 }
 
-/** Громкость сигнала за всё время, считая блоки по 128 кадров; первые 0.5 с отбрасываются (прогрев фильтров). */
+/** Loudness of the signal over the whole time, in 128-frame blocks; the first 0.5 s are discarded (filter warm-up). */
 function lufsOf(channels: Float32Array[], fs = FS): number {
   const acc = new KWeightingAccumulator(fs);
   const warm = Math.round(fs * 0.5);

@@ -1,7 +1,7 @@
 /**
- * Сборка и запуск скриптов из bench/ через esbuild (в проекте он уже есть):
- *   node bench/run.cjs soak [секунд] [seed]   # soak-тест (часы звука за минуты)
- *   node bench/run.cjs dsp                    # замер нагрузки каждой ступени DSP
+ * Builds and runs the scripts in bench/ with esbuild (already in the project):
+ *   node bench/run.cjs soak [seconds] [seed]   # soak test (hours of audio in minutes)
+ *   node bench/run.cjs dsp                     # load of each DSP stage
  */
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');

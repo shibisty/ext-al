@@ -9,7 +9,7 @@ import {
 } from '../../src/dsp/analysis/loudness-gate';
 import type { LoudnessReading } from '../../src/shared/types';
 
-/** Подаёт `seconds` секунд блоков постоянной громкости, возвращает последнее значение. */
+/** Feeds `seconds` seconds of constant-loudness blocks, returns the last value. */
 function feed(meter: LoudnessMeter, lufs: number | null, seconds: number): LoudnessReading {
   const power = lufs === null ? 0 : lufsToPower(lufs);
   let last!: LoudnessReading;
@@ -56,8 +56,8 @@ describe('LoudnessMeter', () => {
     feed(m, -40, 10);
     const after1 = feed(m, -20, 0.4);
     expect(after1.momentaryLufs).toBeCloseTo(-20, 6);
-    // Short-term усредняет мощность: 4 громких блока из 30 поднимают его
-    // примерно до −28.5, но он заметно ниже momentary.
+    // Short-term averages power: 4 loud blocks out of 30 raise it
+    // to about −28.5, but it stays clearly below momentary.
     expect(after1.shortTermLufs).toBeLessThan(-25);
     expect(after1.shortTermLufs).toBeGreaterThan(-40);
     const after3 = feed(m, -20, 2.6);
@@ -69,8 +69,8 @@ describe('LoudnessMeter', () => {
     feed(m, -23, 15);
     const r = feed(m, null, 4);
     expect(r.momentaryLufs).toBe(-100);
-    // Блоки на границе «громко → тишина» частично заполнены и проходят гейт
-    // (так задано в BS.1770), поэтому допускаем небольшое отклонение.
+    // Blocks at the “loud → silence” boundary are partly filled and pass the gate
+    // (that is how BS.1770 defines it), so a small deviation is allowed.
     expect(Math.abs(r.programLufs + 23)).toBeLessThan(0.2);
   });
 

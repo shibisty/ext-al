@@ -31,7 +31,7 @@ describe('dictionaries', () => {
     const same = (Object.keys(en) as (keyof typeof en)[]).filter(
       (k) => DICTIONARIES.ru[k] === en[k] && /\s/.test(en[k]) && /[a-z]{4}/.test(en[k]),
     );
-    // одинаковыми могут быть только названия и формулы с единицами
+    // only names and formulas with units may be identical
     expect(same).toEqual(['app.title']);
   });
 
@@ -62,9 +62,9 @@ describe('dictionaries', () => {
       read(file)
         .split('\n')
         .forEach((line, i) => {
-          if (line.includes('i18n-ok')) return; // намеренно: например, самоназвания языков
+          if (line.includes('i18n-ok')) return; // intentional: e.g. language self-names
           const code = line.replace(/\/\/.*$/, '').replace(/^\s*(\*|\/\*\*?).*$/, '');
-          // строковые литералы с кириллицей = непереведённый текст
+          // string literals with Cyrillic = untranslated text
           if (/(['"`])[^'"`]*[А-Яа-яЁё][^'"`]*\1/.test(code)) offenders.push(`${file}:${i + 1}: ${line.trim()}`);
         });
     }

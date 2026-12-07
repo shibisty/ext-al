@@ -75,13 +75,13 @@ describe('HistoryBuffer', () => {
     const h = new HistoryBuffer(100);
     h.pushAt(0, sample(0));
     h.pushAt(1, sample(1));
-    h.pushAt(1, sample(99)); // дубль
-    h.pushAt(5, sample(5)); // пропущены 2, 3, 4
+    h.pushAt(1, sample(99)); // duplicate
+    h.pushAt(5, sample(5)); // 2, 3, 4 skipped
     expect(h.endTick).toBe(6);
     expect(Number.isNaN(h.get('inShortLufs', 3))).toBe(true);
     expect(h.get('inShortLufs', 1)).toBeCloseTo(-29, 6);
     expect(h.get('inShortLufs', 5)).toBeCloseTo(-25, 6);
-    h.pushAt(2, sample(2)); // опоздавший
+    h.pushAt(2, sample(2)); // late
     expect(h.endTick).toBe(6);
   });
 

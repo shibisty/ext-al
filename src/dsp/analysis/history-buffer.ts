@@ -1,14 +1,14 @@
 /**
- * Кольцевой буфер истории измерений для графика: 10 отсчётов в секунду,
- * по умолчанию ~30 минут. Структура «массив на колонку» (Float32Array),
- * поэтому снимок дёшево передаётся через порт (structured clone).
+ * Ring buffer of measurement history for the graph: 10 samples per second,
+ * ~30 minutes by default. Column-oriented storage (one Float32Array per column),
+ * so a snapshot is cheap to copy (over extension ports it travels as plain arrays, see encodeHistory).
  *
- * Тот же класс используется в offscreen (запись) и в popup / side panel
- * (зеркало, собираемое из снимка и потока кадров).
+ * The same class is used in the offscreen document (writer) and in the popup / side panel
+ * (a mirror rebuilt from a snapshot plus the stream of frames).
  */
 import type { HistorySnapshot, LevelerState } from '../../shared/types';
 
-export const HISTORY_CAPACITY = 18000; // 30 мин × 60 с × 10 Гц
+export const HISTORY_CAPACITY = 18000; // 30 min × 60 s × 10 Hz
 export const TICKS_PER_SECOND = 10;
 
 export const LEVELER_STATE_CODES: readonly LevelerState[] = [
@@ -64,7 +64,7 @@ export class HistoryBuffer {
     this.states = new Uint8Array(capacity);
   }
 
-  /** Номер отсчёта, который будет записан следующим. */
+  /** Index of the sample that will be written next. */
   get endTick(): number {
     return this._endTick;
   }
@@ -73,7 +73,7 @@ export class HistoryBuffer {
     return this._length;
   }
 
-  /** Номер самого старого отсчёта в буфере. */
+  /** Index of the oldest sample in the buffer. */
   get startTick(): number {
     return this._endTick - this._length;
   }
@@ -87,19 +87,19 @@ export class HistoryBuffer {
   }
 
   /**
-   * Запись отсчёта с известным номером (для зеркала). Пропущенные отсчёты
-   * заполняются NaN (на графике — разрыв), повторы и опоздавшие игнорируются.
+   * Write a sample with a known index (for the mirror). Skipped samples
+   * are filled with NaN (a gap on the graph); duplicates and late samples are ignored.
    */
   pushAt(tick: number, sample: ChartSample): void {
     if (tick < this._endTick) return;
     const gap = Math.min(tick - this._endTick, this.capacity);
     for (let g = 0; g < gap; g++) this.pushGap();
-    // Если разрыв больше ёмкости — просто сдвигаем начало.
+    // If the gap is larger than the capacity, just move the start.
     this._endTick = Math.max(this._endTick, tick);
     this.push(sample);
   }
 
-  /** Значение колонки в отсчёте `tick`; NaN, если отсчёта нет в буфере. */
+  /** Column value at sample `tick`; NaN if the sample is not in the buffer. */
   get(column: NumericColumn, tick: number): number {
     if (tick < this.startTick || tick >= this._endTick) return NaN;
     return this.columns[column][tick % this.capacity]!;
@@ -115,7 +115,7 @@ export class HistoryBuffer {
     this._length = 0;
   }
 
-  /** Копия последних `maxSamples` отсчётов (oldest → newest). */
+  /** Copy of the last `maxSamples` samples (oldest → newest). */
   toSnapshot(maxSamples = this.capacity): HistorySnapshot {
     const length = Math.min(this._length, maxSamples);
     const first = this._endTick - length;
@@ -138,7 +138,7 @@ export class HistoryBuffer {
     return snapshot;
   }
 
-  /** Заменить содержимое снимком. */
+  /** Replace the contents with a snapshot. */
   loadSnapshot(snapshot: HistorySnapshot): void {
     this.reset();
     const length = Math.min(snapshot.length, this.capacity);

@@ -57,8 +57,8 @@ describe('decimateColumn', () => {
   it('gives NaN for buckets with no data (silence, before the buffer, gaps)', () => {
     const h = filled([-100, -100, -20, -20]);
     const d = decimateColumn(h, 'inShortLufs', { startTick: -4, endTick: 4 }, 4, true);
-    expect(Number.isNaN(d[0]!)).toBe(true); // до начала буфера
-    expect(Number.isNaN(d[1]!)).toBe(true); // тишина
+    expect(Number.isNaN(d[0]!)).toBe(true); // before the buffer start
+    expect(Number.isNaN(d[1]!)).toBe(true); // silence
     expect(d[3]).toBeCloseTo(-20, 6);
   });
 

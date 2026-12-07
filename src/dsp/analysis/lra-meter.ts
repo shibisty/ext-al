@@ -1,7 +1,7 @@
 /**
- * Диапазон громкости (LRA) по EBU Tech 3342: 3-секундные short-term значения,
- * абсолютный гейт −70 LUFS, относительный −20 LU, разница между 95-м и
- * 10-м перцентилями оставшихся значений.
+ * Loudness range (LRA) per EBU Tech 3342: 3-second short-term values,
+ * absolute gate −70 LUFS, relative gate −20 LU, difference between the 95th and
+ * 10th percentiles of the remaining values.
  */
 import { gateThresholdPower, LRA_RELATIVE_GATE_LU, powerToLufs } from './loudness-gate';
 
@@ -17,15 +17,15 @@ export class LraMeter {
   private readonly values: number[] = [];
 
   /**
-   * @param capacity  сколько последних short-term значений хранить
-   * @param minValues сколько значений нужно после гейтинга, чтобы выдать результат
+   * @param capacity  how many recent short-term values to keep
+   * @param minValues how many values must survive gating before a result is given
    */
   constructor(
     private readonly capacity: number,
     private readonly minValues = 50,
   ) {}
 
-  /** Добавить short-term мощность (линейную). Вызывается с шагом 100 мс. */
+  /** Add a short-term power (linear). Called every 100 ms. */
   push(shortTermPower: number): void {
     this.values.push(shortTermPower);
     if (this.values.length > this.capacity) this.values.shift();
@@ -35,7 +35,7 @@ export class LraMeter {
     this.values.length = 0;
   }
 
-  /** LRA в LU или null, пока данных недостаточно. */
+  /** LRA in LU, or null while there is not enough data. */
   lra(): number | null {
     const threshold = gateThresholdPower(this.values, LRA_RELATIVE_GATE_LU);
     if (threshold === null) return null;

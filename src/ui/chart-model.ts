@@ -1,12 +1,12 @@
 /**
- * Чистая модель графика (без DOM): окно времени, децимация колонок истории под
- * ширину графика, масштабы осей и подписи. Рисует поверх неё loudness-graph.ts.
+ * Pure graph model (no DOM): time window, decimation of history columns to
+ * the graph width, axis scales and labels. loudness-graph.ts draws on top of it.
  */
 import { TICKS_PER_SECOND, type HistoryBuffer, type NumericColumn } from '../dsp/analysis/history-buffer';
 import { t } from '../shared/i18n';
 import type { ChartEvent } from '../shared/types';
 
-/** Всё, что тише, на графике считается тишиной (разрыв линии). */
+/** Anything quieter counts as silence on the graph (a gap in the line). */
 export const SILENCE_THRESHOLD_LUFS = -99;
 
 export interface TickRange {
@@ -14,16 +14,16 @@ export interface TickRange {
   endTick: number;
 }
 
-/** Окно последних `seconds` секунд, заканчивающееся «сейчас». */
+/** Window of the last `seconds` seconds, ending “now”. */
 export function visibleRange(history: HistoryBuffer, seconds: number): TickRange {
   const endTick = history.endTick;
   return { startTick: endTick - Math.round(seconds * TICKS_PER_SECOND), endTick };
 }
 
 /**
- * Среднее значение колонки в каждом из `buckets` равных отрезков окна.
- * NaN — в отрезке нет подходящих значений. Для колонок громкости (`skipSilence`)
- * тишина (≤ −99) не усредняется, а даёт разрыв.
+ * Mean column value in each of `buckets` equal slices of the window.
+ * NaN — the slice has no suitable values. For loudness columns (`skipSilence`)
+ * silence (≤ −99) is not averaged in but produces a gap.
  */
 export function decimateColumn(
   history: HistoryBuffer,
@@ -52,7 +52,7 @@ export function decimateColumn(
   return out;
 }
 
-/** Диапазон шкалы LUFS по видимым линиям и цели: поля, минимальный размах, кратность 3 LU. */
+/** LUFS scale range from the visible lines and the target: margins, minimum span, multiples of 3 LU. */
 export function loudnessRange(series: readonly ArrayLike<number>[], targets: readonly number[]): { min: number; max: number } {
   let lo = Infinity;
   let hi = -Infinity;
@@ -81,7 +81,7 @@ export function loudnessRange(series: readonly ArrayLike<number>[], targets: rea
   return { min, max };
 }
 
-/** Симметричный диапазон усиления: не уже ±6 дБ, кратен 3. */
+/** Symmetric gain range: at least ±6 dB, a multiple of 3. */
 export function gainRange(values: ArrayLike<number>): { min: number; max: number } {
   let maxAbs = 0;
   for (let i = 0; i < values.length; i++) {
@@ -92,7 +92,7 @@ export function gainRange(values: ArrayLike<number>): { min: number; max: number
   return { min: -half, max: half };
 }
 
-/** «Красивые» значения оси в [min, max]: не больше `maxCount` штук. */
+/** “Nice” axis values within [min, max]: at most `maxCount` of them. */
 export function niceTicks(min: number, max: number, maxCount: number): number[] {
   const steps = [1, 2, 3, 5, 6, 10, 15, 20, 30];
   const span = max - min;
@@ -109,7 +109,7 @@ export function niceTicks(min: number, max: number, maxCount: number): number[] 
 }
 
 export interface TimeLabel {
-  /** Положение в окне: 0 — левый край, 1 — «сейчас». */
+  /** Position in the window: 0 — left edge, 1 — “now”. */
   fraction: number;
   text: string;
 }

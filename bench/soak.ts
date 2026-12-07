@@ -1,13 +1,13 @@
 /**
- * Soak-тест: часы синтетической «жизни плеера» через настоящий DSP и ядро сессии.
- * Проверяет инварианты, которые нельзя увидеть на коротких тестах:
- *  - нет NaN / бесконечностей / абсурдных выбросов на выходе;
- *  - выход никогда не превышает потолок лимитера (когда он включён);
- *  - усиление и подстройка в пределах режима, нет скачков усиления;
- *  - кадры идут без пропусков;
- *  - внутренние структуры (история, события, статистика) не растут;
- *  - куча JS не течёт;
- *  - каждое «чистое» видео приходит к целевой громкости.
+ * Soak test: hours of synthetic “player life” through the real DSP and session core.
+ * Checks invariants that short tests cannot reveal:
+ *  - no NaN / infinities / absurd outliers at the output;
+ *  - the output never exceeds the limiter ceiling (when the limiter is on);
+ *  - gain and trim stay within the mode limits, no gain jumps;
+ *  - frames come without gaps;
+ *  - internal structures (history, events, statistics) do not grow;
+ *  - the JS heap does not leak;
+ *  - every “clean” video reaches the target loudness.
  */
 import { HISTORY_CAPACITY } from '../src/dsp/analysis/history-buffer';
 import { getModeConfig } from '../src/dsp/modes';
@@ -20,12 +20,12 @@ const FS = 48000;
 export interface SoakOptions {
   seconds: number;
   seed: number;
-  /** Режим и цель на старте (по умолчанию normal, −20 LUFS). */
+  /** Mode and target at the start (normal, −20 LUFS by default). */
   mode?: ModeId;
   target?: number;
-  /** Спокойный сценарий: без пауз, перемоток, невидимой рекламы и смен настроек (для замеров качества). */
+  /** Calm scenario: no pauses, seeks, invisible ads or settings changes (for quality measurements). */
   calm?: boolean;
-  /** Печать прогресса. */
+  /** Progress output. */
   log?: (line: string) => void;
 }
 
@@ -34,7 +34,7 @@ export interface VideoResult {
   durationS: number;
   inputLufs: number | null;
   outputLufs: number | null;
-  /** Выход − цель, LU. null — видео не подходит для проверки. */
+  /** Output − target, LU. null — the video is not suitable for checking. */
   error: number | null;
 }
 
@@ -75,13 +75,13 @@ export function runSoak(opts: SoakOptions): SoakReport {
   const pipeline = new OfflinePipeline(initial, FS);
   const scenario = new Scenario(opts.seed, initial, { tickOf: () => pipeline.core.currentTick, unitLufs: unit, calm: opts.calm });
 
-  // ----- состояние мониторов -----
+  // ----- monitor state -----
   const results: VideoResult[] = [];
   const liveAtEvent = new Map<number, { durationS: number; inputLufs: number | null; outputLufs: number | null }>();
   let frames = 0;
   let prevTick = -1;
   let prevGain: number | null = null;
-  let quietFrames = 20; // после событий / смены настроек скачки усиления допустимы
+  let quietFrames = 20; // after events / settings changes gain jumps are allowed
   let graceQuanta = 4;
   let maxGainStep = 0;
   let maxTrim = 0;
@@ -125,7 +125,7 @@ export function runSoak(opts: SoakOptions): SoakReport {
     }
   };
 
-  // ----- основной цикл -----
+  // ----- main loop -----
   const input = [new Float32Array(QUANTUM), new Float32Array(QUANTUM)];
   const quanta = Math.floor((opts.seconds * FS) / QUANTUM);
   const t0 = Date.now();
@@ -136,7 +136,7 @@ export function runSoak(opts: SoakOptions): SoakReport {
     const step = scenario.next(input);
 
     if (step.mediaEvent === 'new-media') {
-      // Итоги уходящего видео, пока оно ещё «live» в статистике ядра.
+      // Totals of the outgoing video, while it is still “live” in the core's statistics.
       const live = pipeline.core.statsSnapshot().videos.find((v) => v.live);
       if (live) liveAtEvent.set(live.startTick, { durationS: live.durationS, inputLufs: live.inputLufs, outputLufs: live.outputLufs });
     }
@@ -152,7 +152,7 @@ export function runSoak(opts: SoakOptions): SoakReport {
 
     pipeline.processQuantum(input);
 
-    // Выход конечен и не абсурден; потолок лимитера не превышен.
+    // The output is finite and not absurd; the limiter ceiling is not exceeded.
     const out = pipeline.output;
     let peak = 0;
     for (let c = 0; c < 2; c++) {
@@ -177,7 +177,7 @@ export function runSoak(opts: SoakOptions): SoakReport {
     if (gc && q > 0 && q % Math.floor(quanta / checkpoints) === 0) {
       gc();
       heap.push(Math.round((process.memoryUsage().heapUsed / 1048576) * 10) / 10);
-      log(`  ${Math.round((100 * q) / quanta)}%  кадров ${frames}  видео ${scenario.videos.length}  heap ${heap[heap.length - 1]} МБ`);
+      log(`  ${Math.round((100 * q) / quanta)}%  frames ${frames}  videos ${scenario.videos.length}  heap ${heap[heap.length - 1]} MB`);
     }
   }
   scenario.finalizeCurrent();
@@ -185,7 +185,7 @@ export function runSoak(opts: SoakOptions): SoakReport {
   if (liveEnd) liveAtEvent.set(liveEnd.startTick, { durationS: liveEnd.durationS, inputLufs: liveEnd.inputLufs, outputLufs: liveEnd.outputLufs });
   const wallS = (Date.now() - t0) / 1000;
 
-  // ----- качество по видео -----
+  // ----- per-video quality -----
   for (const meta of scenario.videos) {
     const s = liveAtEvent.get(meta.startTick);
     if (!s) continue;

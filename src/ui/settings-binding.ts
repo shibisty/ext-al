@@ -1,6 +1,6 @@
 /**
- * Блок настроек звука, привязанный к chrome.storage.local: загрузка, сохранение,
- * синхронизация между popup и боковой панелью, пересборка при смене языка.
+ * Audio settings block bound to chrome.storage.local: loading, saving,
+ * syncing between the popup and the side panel, rebuilding on a language change.
  */
 import { onLocaleChange } from '../shared/i18n';
 import { DEFAULT_SETTINGS } from '../shared/settings';
@@ -14,7 +14,7 @@ export interface SettingsBinding {
 
 export interface SettingsBindingOptions {
   box: HTMLElement;
-  /** Вызывается после каждого изменения, сделанного на этой странице (не из storage). */
+  /** Called after every change made on this page (not from storage). */
   onLocalChange(settings: Settings): void;
   store?: StoredValue<Settings>;
 }
@@ -24,7 +24,7 @@ export async function bindSettings({ box, onLocalChange, store = settingsStore()
   try {
     settings = await store.load();
   } catch {
-    // остаёмся на значениях по умолчанию
+    // stay on the defaults
   }
 
   let controls: ControlsHandle;
@@ -39,7 +39,7 @@ export async function bindSettings({ box, onLocalChange, store = settingsStore()
   };
   mount();
 
-  // Изменения с другой страницы (popup <-> side panel).
+  // Changes from another page (popup <-> side panel).
   store.watch((next) => {
     settings = next;
     controls.setSettings(next);

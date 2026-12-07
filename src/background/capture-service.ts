@@ -1,10 +1,10 @@
 /**
- * Логика service worker без привязки к chrome.*: кто сейчас обрабатывается,
- * старт / стоп захвата, пересылка событий страницы в offscreen.
+ * Service worker logic without chrome.* dependencies: what is being processed now,
+ * capture start / stop, forwarding page events to the offscreen document.
  *
- * Все действия над захватом идут по очереди (serial): start, stop, закрытие вкладки
- * и конец захвата не должны пересекаться на await. Платформа (offscreen document,
- * storage.session) внедряется — в тестах подставляются подделки.
+ * All capture actions run in turn (serial): start, stop, tab closing
+ * and capture end must not interleave across awaits. The platform (offscreen document,
+ * storage.session) is injected — tests substitute fakes.
  */
 import type { OffscreenMessage, Result, StateResponse } from '../shared/messages';
 import { createSerialQueue } from '../shared/serial-queue';
@@ -12,7 +12,7 @@ import type { MediaEventKind, Settings } from '../shared/types';
 
 export interface OffscreenPort {
   exists(): Promise<boolean>;
-  /** Создать документ, если его нет (защищено от гонки двух вызовов). */
+  /** Create the document if it does not exist (safe against two racing calls). */
   ensure(): Promise<void>;
   close(): Promise<void>;
   send(msg: OffscreenMessage): Promise<Result>;
@@ -38,9 +38,9 @@ export interface CaptureService {
   start(req: StartRequest): Promise<Result>;
   stop(): Promise<Result>;
   getState(): Promise<StateResponse>;
-  /** Событие от content script; учитывается только для обрабатываемой вкладки. */
+  /** Event from the content script; only counts for the tab being processed. */
   mediaEvent(senderTabId: number | undefined, event: MediaEventKind): Promise<Result>;
-  /** Треки захвата завершились (вкладка закрыта или перезагружена). */
+  /** Capture tracks ended (the tab was closed or reloaded). */
   captureEnded(tabId: number): Promise<Result>;
   tabRemoved(tabId: number): Promise<void>;
 }
@@ -56,7 +56,7 @@ export function createCaptureService({ offscreen, state }: CaptureDeps): Capture
         try {
           await offscreen.send({ target: 'offscreen', type: 'offscreen-stop' });
         } catch {
-          // документ мог не успеть подписаться на сообщения — всё равно закрываем
+          // the document may not have subscribed to messages yet — close it anyway
         } finally {
           await offscreen.close();
         }
@@ -83,12 +83,12 @@ export function createCaptureService({ offscreen, state }: CaptureDeps): Capture
     }
   }
 
-  /** Вкладка из состояния, если offscreen document действительно жив. */
+  /** The tab from the state, if the offscreen document is really alive. */
   async function liveTabId(): Promise<number | null> {
     const tabId = await state.get();
     if (tabId === null) return null;
-    // Документ мог закрыться без нас (сбой процесса, ручное закрытие): состояние чистим,
-    // иначе popup показывал бы «обрабатывается», а звука не было бы.
+    // The document may have closed without us (process crash, manual close): clear the state,
+    // otherwise the popup would show “processing” while there is no sound.
     if (!(await offscreen.exists())) {
       await state.set(null);
       return null;
@@ -109,7 +109,7 @@ export function createCaptureService({ offscreen, state }: CaptureDeps): Capture
       try {
         await offscreen.send({ target: 'offscreen', type: 'media-event', event });
       } catch {
-        // offscreen закрывается — событие уже не нужно
+        // offscreen is closing — the event is no longer needed
       }
       return { ok: true };
     },

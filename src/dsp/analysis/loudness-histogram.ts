@@ -1,8 +1,8 @@
 /**
- * Гистограмма громкости для итогов по видео целиком (интегральная громкость и LRA)
- * без хранения всех блоков: бины по 0.1 LU от −70 до +10 LUFS, в каждом — число
- * значений и сумма мощностей. Гейтинг как в BS.1770-4 / EBU Tech 3342.
- * Память не зависит от длины видео.
+ * Loudness histogram for whole-video totals (integrated loudness and LRA)
+ * without storing every block: 0.1 LU bins from −70 to +10 LUFS, each holding a
+ * value count and a power sum. Gating as in BS.1770-4 / EBU Tech 3342.
+ * Memory does not depend on the video length.
  */
 import { LRA_RELATIVE_GATE_LU, LUFS_OFFSET, PROGRAM_RELATIVE_GATE_LU, powerToLufs } from './loudness-gate';
 
@@ -16,16 +16,16 @@ export class LoudnessHistogram {
   private readonly sums = new Float64Array(BINS);
   private total = 0;
 
-  /** Число значений выше абсолютного порога (−70 LUFS). */
+  /** Number of values above the absolute threshold (−70 LUFS). */
   get count(): number {
     return this.total;
   }
 
-  /** Добавить линейную мощность (K-взвешенную, как у блоков громкости). */
+  /** Add a linear power (K-weighted, like loudness blocks). */
   add(power: number): void {
     if (!(power > 0)) return;
     const lufs = LUFS_OFFSET + 10 * Math.log10(power);
-    if (lufs <= MIN_LUFS) return; // абсолютный гейт
+    if (lufs <= MIN_LUFS) return; // absolute gate
     const bin = Math.min(BINS - 1, Math.floor((lufs - MIN_LUFS) / BIN_LU));
     this.counts[bin] = this.counts[bin]! + 1;
     this.sums[bin] = this.sums[bin]! + power;
@@ -38,7 +38,7 @@ export class LoudnessHistogram {
     this.total = 0;
   }
 
-  /** Громкость после относительного гейта (по умолчанию −10 LU), LUFS. null — нет данных. */
+  /** Loudness after the relative gate (−10 LU by default), LUFS. null — no data. */
   gatedLufs(relativeGateLu = PROGRAM_RELATIVE_GATE_LU): number | null {
     const gated = this.gatedBins(relativeGateLu);
     if (gated === null) return null;
@@ -51,7 +51,7 @@ export class LoudnessHistogram {
     return count === 0 ? null : powerToLufs(sum / count);
   }
 
-  /** LRA: разница 95-го и 10-го перцентилей после гейта −20 LU. null — данных мало. */
+  /** LRA: 95th minus 10th percentile after the −20 LU gate. null — not enough data. */
   lraLu(minCount = 50): number | null {
     const gated = this.gatedBins(LRA_RELATIVE_GATE_LU);
     if (gated === null) return null;
@@ -61,7 +61,7 @@ export class LoudnessHistogram {
     return this.percentileLufs(gated.from, n, 0.95) - this.percentileLufs(gated.from, n, 0.1);
   }
 
-  /** Первый бин, прошедший относительный гейт (по средней мощности бина). */
+  /** First bin that passes the relative gate (by the bin's mean power). */
   private gatedBins(relativeGateLu: number): { from: number } | null {
     if (this.total === 0) return null;
     let sum = 0;

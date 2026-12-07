@@ -1,4 +1,4 @@
-// Точка входа для браузерных тестов UI: выставляет модули в window.
+// Entry point for the browser UI tests: exposes the modules on window.
 import { HistoryBuffer } from '../../src/dsp/analysis/history-buffer';
 import { mountControls } from '../../src/ui/controls';
 import { LoudnessGraph } from '../../src/ui/loudness-graph';

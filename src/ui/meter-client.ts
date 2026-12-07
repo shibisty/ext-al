@@ -1,7 +1,7 @@
 /**
- * Клиент потока измерений из offscreen document (для popup и side panel).
- * Подключается по long-lived порту, получает историю и дальше кадры по 10 Гц,
- * собирает у себя зеркало истории для графика.
+ * Client of the measurement stream from the offscreen document (for the popup and side panel).
+ * Connects over a long-lived port, receives the history and then frames at 10 Hz,
+ * and keeps its own mirror of the history for the graph.
  */
 import { HistoryBuffer, type ChartSample } from '../dsp/analysis/history-buffer';
 import { METER_PORT_NAME } from '../shared/constants';
@@ -17,15 +17,15 @@ import type { ChartEvent, SessionStatsSnapshot, Settings } from '../shared/types
 const MAX_EVENTS = 500;
 
 export interface MeterClientHandlers {
-  /** Пришёл новый кадр измерений. */
+  /** A new measurement frame arrived. */
   onFrame?(frame: MeterFrameMsg): void;
-  /** История заменена снимком (при подключении). */
+  /** The history was replaced by a snapshot (on connect). */
   onHistory?(): void;
   onStats?(stats: SessionStatsSnapshot): void;
   onConnection?(connected: boolean): void;
 }
 
-/** Нужное подмножество chrome.runtime.Port. */
+/** The subset of chrome.runtime.Port that is needed. */
 export interface ClientPort {
   postMessage(msg: unknown): void;
   disconnect(): void;
@@ -55,7 +55,7 @@ export class MeterClient {
     const port = this.openPort();
     port.onMessage.addListener((msg: unknown) => this.handleMessage(msg));
     port.onDisconnect.addListener(() => {
-      if (typeof chrome !== 'undefined') void chrome.runtime?.lastError; // подавить предупреждение
+      if (typeof chrome !== 'undefined') void chrome.runtime?.lastError; // suppress the warning
       if (this.port === port) {
         this.port = null;
         this.handlers.onConnection?.(false);
@@ -71,7 +71,7 @@ export class MeterClient {
     port?.disconnect();
   }
 
-  /** Отправить настройки в offscreen (применяются на лету). */
+  /** Send settings to the offscreen document (applied on the fly). */
   postSettings(settings: Settings): void {
     const msg: PortSettingsMsg = { type: 'settings', settings };
     this.port?.postMessage(msg);
@@ -89,7 +89,7 @@ export class MeterClient {
     }
     if (!isMeterFrame(msg)) return;
 
-    // Номера отсчётов пошли с нуля — началась новая сессия: зеркало очищаем.
+    // Sample indices restarted from zero — a new session began: clear the mirror.
     if (msg.tick < this.history.endTick - 1) {
       this.history.reset();
       this.events = [];

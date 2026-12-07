@@ -12,11 +12,11 @@ interface Entry {
   t: number;
   gain: number;
   state: LevelerState;
-  /** Мгновенная громкость на выходе ≈ вход + усиление (null — тишина). */
+  /** Momentary output loudness ≈ input + gain (null — silence). */
   out: number | null;
 }
 
-/** Замкнутая симуляция: измеритель входа -> контроллер (feed-forward), блоки по 100 мс. */
+/** Closed-loop simulation: input meter -> controller (feed-forward), 100 ms blocks. */
 class Sim {
   readonly leveler: ProgramLeveler;
   meter: LoudnessMeter;
@@ -29,7 +29,7 @@ class Sim {
     this.meter = new LoudnessMeter({ programWindowS: cfg.programWindowS });
   }
 
-  /** `level(t)` — громкость входа в момент t относительно начала этого участка; null — тишина. */
+  /** `level(t)` — input loudness at time t relative to the start of this stretch; null — silence. */
   run(seconds: number, level: (tLocal: number) => number | null): void {
     const start = this.t;
     for (let i = 0; i < Math.round(seconds / DT); i++) {
@@ -41,7 +41,7 @@ class Sim {
     }
   }
 
-  /** Новое видео: событие со страницы + сброс измерений (как делает движок). */
+  /** New video: a page event + resetting the measurements (as the engine does). */
   newMedia(): void {
     this.meter.reset();
     this.leveler.notify('new-media');
@@ -52,8 +52,8 @@ class Sim {
   }
 }
 
-describe('ProgramLeveler: выравнивание между видео', () => {
-  it('поднимает тихое видео (−30 LUFS) к цели за 10 секунд', () => {
+describe('ProgramLeveler: leveling between videos', () => {
+  it('lifts a quiet video (−30 LUFS) to the target within 10 seconds', () => {
     const sim = new Sim();
     sim.newMedia();
     sim.run(10, () => -30);
@@ -61,14 +61,14 @@ describe('ProgramLeveler: выравнивание между видео', () =>
     expect(sim.last().gain).toBeGreaterThan(9);
   });
 
-  it('гасит громкое видео (−10 LUFS) к цели', () => {
+  it('brings a loud video (−10 LUFS) down to the target', () => {
     const sim = new Sim();
     sim.newMedia();
     sim.run(10, () => -10);
     expect(Math.abs(sim.last().out! - TARGET)).toBeLessThan(1);
   });
 
-  it('три видео подряд (−30, −12, −22) приходят в пределах ±1.5 LU от цели', () => {
+  it('three videos in a row (−30, −12, −22) end up within ±1.5 LU of the target', () => {
     const sim = new Sim();
     const outs: number[] = [];
     for (const lufs of [-30, -12, -22]) {
@@ -80,52 +80,52 @@ describe('ProgramLeveler: выравнивание между видео', () =>
     expect(Math.max(...outs) - Math.min(...outs)).toBeLessThan(2);
   });
 
-  it('при смене на громкое видео накопленный подъём сбрасывается сразу', () => {
+  it('on a switch to a loud video the accumulated boost is dropped at once', () => {
     const sim = new Sim();
     sim.newMedia();
-    sim.run(10, () => -32); // подъём около +12
+    sim.run(10, () => -32); // boost around +12
     expect(sim.last().gain).toBeGreaterThan(10);
     sim.newMedia();
     sim.run(0.1, () => -10);
     expect(sim.last().gain).toBeLessThanOrEqual(0);
-    // Первые блоки нового громкого видео не должны выходить выше цели + запас guard.
+    // The first blocks of the new loud video must not exceed target + guard margin.
     expect(sim.last().out!).toBeLessThan(TARGET + 12 + 1);
   });
 });
 
-describe('ProgramLeveler: динамика внутри видео сохраняется', () => {
-  it('усиление почти не колеблется при перепадах ±3 LU каждые 2 с', () => {
+describe('ProgramLeveler: dynamics within a video are preserved', () => {
+  it('gain barely moves with ±3 LU swings every 2 s', () => {
     const sim = new Sim();
     sim.newMedia();
-    // Речь с тихими (−26) и громкими (−20) фразами.
+    // Speech with quiet (−26) and loud (−20) phrases.
     sim.run(120, (t) => (Math.floor(t / 2) % 2 === 0 ? -26 : -20));
     const tail = sim.log.filter((e) => e.t >= 60).map((e) => e.gain);
     expect(Math.max(...tail) - Math.min(...tail)).toBeLessThan(1);
   });
 
-  it('крик (+15 LU над речью) остаётся заметно громче речи', () => {
+  it('a shout (+15 LU over speech) stays clearly louder than speech', () => {
     const sim = new Sim();
     sim.newMedia();
-    sim.run(40, () => -30); // речь
+    sim.run(40, () => -30); // speech
     const speechOut = sim.last().out!;
-    sim.run(1, () => -15); // крик на 1 с
+    sim.run(1, () => -15); // a 1 s shout
     const screamOut = Math.max(...sim.log.slice(-10).map((e) => e.out!));
     expect(screamOut - speechOut).toBeGreaterThan(8);
   });
 });
 
-describe('ProgramLeveler: внезапное изменение без события со страницы', () => {
-  it('guard быстро снижает усиление, когда реклама громче на 18 LU', () => {
+describe('ProgramLeveler: sudden change without a page event', () => {
+  it('guard quickly lowers the gain when an ad is 18 LU louder', () => {
     const sim = new Sim();
     sim.newMedia();
     sim.run(30, () => -30); // gain ≈ +10
-    sim.run(1.5, () => -12); // без newMedia
+    sim.run(1.5, () => -12); // no newMedia
     const e = sim.last();
-    expect(e.out!).toBeLessThan(TARGET + 12 + 1.5); // в пределах цель + margin
+    expect(e.out!).toBeLessThan(TARGET + 12 + 1.5); // within target + margin
     expect(sim.log.slice(-15).some((x) => x.state === 'guard')).toBe(true);
   });
 
-  it('через 30 секунд после скачка выход снова около цели', () => {
+  it('30 seconds after the jump the output is near the target again', () => {
     const sim = new Sim();
     sim.newMedia();
     sim.run(30, () => -30);
@@ -134,8 +134,8 @@ describe('ProgramLeveler: внезапное изменение без собы�
   });
 });
 
-describe('ProgramLeveler: паузы, тишина, шум', () => {
-  it('тишина замораживает усиление, после неё нет скачка', () => {
+describe('ProgramLeveler: pauses, silence, noise', () => {
+  it('silence freezes the gain, and there is no jump after it', () => {
     const sim = new Sim();
     sim.newMedia();
     sim.run(30, () => -25);
@@ -143,25 +143,25 @@ describe('ProgramLeveler: паузы, тишина, шум', () => {
     sim.run(40, () => null);
     expect(Math.abs(sim.last().gain - before)).toBeLessThan(0.1);
     expect(sim.last().state).toBe('frozen');
-    // Ни в один момент тишины усиление не должно уходить от исходного.
+    // At no point during the silence may the gain drift from where it was.
     const silent = sim.log.filter((e) => e.out === null).map((e) => e.gain);
     expect(Math.max(...silent) - Math.min(...silent)).toBeLessThan(0.05);
     sim.run(2, () => -25);
     expect(Math.abs(sim.last().out! - TARGET)).toBeLessThan(1);
   });
 
-  it('кратковременные паузы внутри речи не поднимают усиление', () => {
+  it('short pauses within speech do not raise the gain', () => {
     const sim = new Sim();
     sim.newMedia();
     sim.run(30, () => -25);
     const before = sim.last().gain;
-    // 60 с речи с паузами по 1.5 с каждые 4 с.
+    // 60 s of speech with 1.5 s pauses every 4 s.
     sim.run(60, (t) => (t % 4 < 2.5 ? -25 : null));
     const tail = sim.log.slice(-300).map((e) => e.gain);
     expect(Math.max(...tail) - before).toBeLessThan(0.7);
   });
 
-  it('ниже порога шума (−58 LUFS) усиление не растёт', () => {
+  it('below the noise floor (−58 LUFS) the gain does not grow', () => {
     const sim = new Sim();
     sim.newMedia();
     sim.run(30, () => -58);
@@ -169,7 +169,7 @@ describe('ProgramLeveler: паузы, тишина, шум', () => {
     expect(sim.last().state).toBe('frozen');
   });
 
-  it('подъём ограничен maxBoost (−45 LUFS → не больше +12 дБ в Normal)', () => {
+  it('boost is limited by maxBoost (−45 LUFS → at most +12 dB in Normal)', () => {
     const sim = new Sim('normal');
     sim.newMedia();
     sim.run(40, () => -45);
@@ -177,7 +177,7 @@ describe('ProgramLeveler: паузы, тишина, шум', () => {
     expect(sim.last().gain).toBeGreaterThan(11.5);
   });
 
-  it('ослабление ограничено maxCut (0 LUFS → не меньше −24 дБ в Normal)', () => {
+  it('cut is limited by maxCut (0 LUFS → at least −24 dB in Normal)', () => {
     const sim = new Sim('normal');
     sim.newMedia();
     sim.run(30, () => 0);
@@ -185,8 +185,8 @@ describe('ProgramLeveler: паузы, тишина, шум', () => {
   });
 });
 
-describe('ProgramLeveler: bypass, цель, перемотка', () => {
-  it('bypass возвращает усиление к 0 дБ за пару секунд и обратно с fast-lock', () => {
+describe('ProgramLeveler: bypass, target, seek', () => {
+  it('bypass returns the gain to 0 dB within a couple of seconds and back with fast-lock', () => {
     const sim = new Sim();
     sim.newMedia();
     sim.run(15, () => -30);
@@ -204,11 +204,11 @@ describe('ProgramLeveler: bypass, цель, перемотка', () => {
     expect(Math.abs(sim.last().out! - TARGET)).toBeLessThan(1);
   });
 
-  it('смена цели включает fast-lock и быстро сходится к новой цели', () => {
+  it('a target change turns on fast-lock and converges quickly to the new target', () => {
     const sim = new Sim('normal', -20);
     sim.newMedia();
     sim.run(15, () => -30);
-    // Цель −24: нужно усиление +6 вместо +10 (достижимо в пределах maxBoost).
+    // Target −24: needs +6 gain instead of +10 (reachable within maxBoost).
     sim.leveler.setParams(levelerParamsFor(getModeConfig('normal'), -24));
     sim.run(0.1, () => -30);
     expect(sim.last().state).toBe('fast-lock');
@@ -216,7 +216,7 @@ describe('ProgramLeveler: bypass, цель, перемотка', () => {
     expect(Math.abs(sim.last().out! - -24)).toBeLessThan(1);
   });
 
-  it('перемотка включает fast-lock без сброса измерений', () => {
+  it('a seek turns on fast-lock without resetting the measurements', () => {
     const sim = new Sim();
     sim.newMedia();
     sim.run(15, () => -30);
@@ -226,7 +226,7 @@ describe('ProgramLeveler: bypass, цель, перемотка', () => {
     expect(Math.abs(sim.last().gain - 10)).toBeLessThan(1);
   });
 
-  it('fast-lock заканчивается: через 6 секунд состояние tracking', () => {
+  it('fast-lock ends: after 6 seconds the state is tracking', () => {
     const sim = new Sim();
     sim.newMedia();
     sim.run(6.5, () => -30);
@@ -234,8 +234,8 @@ describe('ProgramLeveler: bypass, цель, перемотка', () => {
   });
 });
 
-describe('Режимы', () => {
-  it('Night реагирует на громкое строже и быстрее, чем Normal', () => {
+describe('Modes', () => {
+  it('Night reacts to loud sound more strictly and faster than Normal', () => {
     const n = getModeConfig('normal').leveler;
     const night = getModeConfig('night').leveler;
     const max = getModeConfig('maximum').leveler;
@@ -247,7 +247,7 @@ describe('Режимы', () => {
     expect(getModeConfig('maximum').programWindowS).toBeLessThan(getModeConfig('normal').programWindowS);
   });
 
-  it('в режиме Night громкое видео гасится не хуже, чем в Normal', () => {
+  it('in Night mode a loud video is tamed at least as well as in Normal', () => {
     for (const mode of ['normal', 'night', 'maximum'] as const) {
       const sim = new Sim(mode);
       sim.newMedia();
@@ -258,10 +258,10 @@ describe('Режимы', () => {
 });
 
 /**
- * Замкнутая модель «усиление → компрессор → измеритель выхода».
- * Компрессор здесь — статическая кривая по блокам: ratio 3 над порогом = цель.
+ * Closed model “gain → compressor → output meter”.
+ * The compressor here is a static per-block curve: ratio 3 above a threshold = the target.
  */
-describe('ProgramLeveler: подстройка по уровню на выходе', () => {
+describe('ProgramLeveler: trim based on the output level', () => {
   const R = 3;
   const compress = (lufs: number) => (lufs > TARGET ? TARGET + (lufs - TARGET) / R : lufs);
 
@@ -285,7 +285,7 @@ describe('ProgramLeveler: подстройка по уровню на выход
         const l = level(this.t);
         const reading = this.inMeter.push(lufsToPower(l));
         const status = this.leveler.update(reading, DT, this.lastOutProgram);
-        // Как в движке: когда разгон закончен, измеритель выхода начинает с чистого листа.
+        // As in the engine: once the ramp-up is over, the output meter starts from a clean slate.
         if (this.leveler.takeMeterReset()) {
           this.outMeter.reset();
           this.lastOutProgram = null;
@@ -304,10 +304,10 @@ describe('ProgramLeveler: подстройка по уровню на выход
     }
   }
 
-  // Речеподобные перепады: −26 / −20 / −14 LUFS по 1 с.
+  // Speech-like swings: −26 / −20 / −14 LUFS, 1 s each.
   const speech = (t: number) => [-26, -20, -14][Math.floor(t) % 3]!;
 
-  it('компенсирует потери на сжатии: программная громкость выхода сходится к цели', () => {
+  it('compensates compression losses: output program loudness converges to the target', () => {
     const loop = new Loop();
     loop.newMedia();
     loop.run(90, speech);
@@ -315,17 +315,17 @@ describe('ProgramLeveler: подстройка по уровню на выход
     expect(loop.leveler.trimDb).toBeGreaterThan(0.5);
   });
 
-  it('нет «перелёта» после нового видео: подстройка не учится на разгоне (замер на реальном браузере)', () => {
+  it('no overshoot after a new video: the trim does not learn from the ramp-up (measured in a real browser)', () => {
     const loop = new Loop();
     loop.newMedia();
-    loop.run(60, () => -30); // ровный тон, сжатие на цели не нужно: подстройка должна остаться ≈ 0
-    // До этого фикса подстройка за 3 с уходила в +2 дБ и выход держался на ~1 LU громче цели около минуты.
-    const settled = loop.outs.slice(100); // после 10 с
+    loop.run(60, () => -30); // a steady tone needs no compression at the target: the trim must stay ≈ 0
+    // Before this fix the trim went to +2 dB within 3 s and the output stayed ~1 LU above the target for about a minute.
+    const settled = loop.outs.slice(100); // after 10 s
     expect(Math.max(...settled.map((v) => Math.abs(v - TARGET)))).toBeLessThan(0.7);
     expect(Math.max(...loop.trims)).toBeLessThan(1);
   });
 
-  it('петля устойчива: подстройка не колеблется в установившемся режиме', () => {
+  it('the loop is stable: the trim does not oscillate in steady state', () => {
     const loop = new Loop();
     loop.newMedia();
     loop.run(120, speech);
@@ -333,7 +333,7 @@ describe('ProgramLeveler: подстройка по уровню на выход
     expect(Math.max(...tail) - Math.min(...tail)).toBeLessThan(0.4);
   });
 
-  it('после смены на ровное видео выход приходит к цели за 15 секунд', () => {
+  it('after a switch to a steady video the output reaches the target within 15 seconds', () => {
     const loop = new Loop();
     loop.newMedia();
     loop.run(60, speech);
@@ -342,18 +342,18 @@ describe('ProgramLeveler: подстройка по уровню на выход
     expect(Math.abs(loop.outs[loop.outs.length - 1]! - TARGET)).toBeLessThan(1.5);
   });
 
-  it('анти-windup: на тихом видео в пределе усиления подстройка не раздувается', () => {
+  it('anti-windup: on a quiet video at the gain limit the trim does not inflate', () => {
     const loop = new Loop();
     loop.newMedia();
-    loop.run(80, () => -45); // нужно +25, предел +12: выход не дотянуть до цели
+    loop.run(80, () => -45); // needs +25, the limit is +12: the output cannot reach the target
     expect(loop.leveler.trimDb).toBeLessThan(4);
-    // Следом громкое видео не должно получить остаток подстройки.
+    // The loud video that follows must not inherit leftover trim.
     loop.newMedia();
     loop.run(15, speech);
     expect(Math.abs(loop.outs[loop.outs.length - 1]! - TARGET)).toBeLessThan(2);
   });
 
-  it('bypass: усиление 0 дБ, но выученная подстройка не теряется (A/B без «разгона»)', () => {
+  it('bypass: 0 dB gain, but the learned trim is kept (A/B without a ramp-up)', () => {
     const loop = new Loop();
     loop.newMedia();
     loop.run(60, speech);
@@ -364,17 +364,17 @@ describe('ProgramLeveler: подстройка по уровню на выход
     loop.leveler.setBypass(true);
     loop.run(3, speech);
     expect(loop.leveler.gainDb).toBe(0);
-    expect(Math.abs(loop.leveler.trimDb - learned)).toBeLessThan(0.05); // заморожена
+    expect(Math.abs(loop.leveler.trimDb - learned)).toBeLessThan(0.05); // frozen
 
     loop.leveler.setBypass(false);
     loop.run(2, speech);
-    // Обработка вернулась с прежним усилением сразу, без доучивания подстройки.
+    // Processing comes back with the previous gain at once, without re-learning the trim.
     expect(Math.abs(loop.leveler.gainDb - gainBefore)).toBeLessThan(0.4);
     expect(Math.abs(loop.leveler.trimDb - learned)).toBeLessThan(0.3);
     expect(Math.abs(loop.outs[loop.outs.length - 1]! - TARGET)).toBeLessThan(1);
   });
 
-  it('без измерения выхода подстройка не меняется (обратная совместимость)', () => {
+  it('without an output measurement the trim does not change (backward compatibility)', () => {
     const sim = new Sim();
     sim.newMedia();
     sim.run(30, () => -30);
@@ -382,21 +382,21 @@ describe('ProgramLeveler: подстройка по уровню на выход
   });
 });
 
-describe('ProgramLeveler: bypass с подгонкой громкости (честный A/B)', () => {
-  it('усиление остаётся программным, а подстройка на сжатие снимается', () => {
+describe('ProgramLeveler: loudness-matched bypass (a fair A/B)', () => {
+  it('the gain stays at the program gain, while the compression trim is removed', () => {
     const sim = new Sim();
     sim.newMedia();
-    sim.run(30, () => -30); // программное усиление ≈ +10
+    sim.run(30, () => -30); // program gain ≈ +10
     sim.leveler.setParams(levelerParamsFor(getModeConfig('normal'), TARGET));
     sim.leveler.setBypass(true, true);
     sim.run(3, () => -30);
     expect(sim.last().state).toBe('bypass-matched');
-    // Уровень выхода по-прежнему около цели: громкость подогнана.
+    // The output level is still near the target: loudness is matched.
     expect(Math.abs(sim.last().out! - TARGET)).toBeLessThan(1);
     expect(sim.last().gain).toBeGreaterThan(9);
   });
 
-  it('raw bypass даёт 0 дБ, matched bypass держит уровень цели', () => {
+  it('raw bypass gives 0 dB, matched bypass holds the target level', () => {
     const raw = new Sim();
     raw.newMedia();
     raw.run(20, () => -30);
@@ -413,7 +413,7 @@ describe('ProgramLeveler: bypass с подгонкой громкости (че�
     expect(matched.last().gain).toBeGreaterThan(9);
   });
 
-  it('при смене видео в bypass с подгонкой громкость тоже выравнивается', () => {
+  it('a video change in matched bypass is leveled too', () => {
     const sim = new Sim();
     sim.newMedia();
     sim.leveler.setBypass(true, true);
@@ -423,22 +423,22 @@ describe('ProgramLeveler: bypass с подгонкой громкости (че�
     expect(Math.abs(sim.last().out! - TARGET)).toBeLessThan(1.5);
   });
 
-  it('выход из bypass без паузы: слежение шло вхолостую', () => {
+  it('leaving bypass without a pause: tracking kept running idle', () => {
     const sim = new Sim();
     sim.newMedia();
     sim.run(20, () => -30);
     sim.leveler.setBypass(true, false);
     sim.newMedia();
-    sim.run(10, () => -12); // пока bypass, пришло другое видео
+    sim.run(10, () => -12); // a different video arrived during bypass
     sim.leveler.setBypass(false);
     sim.run(1, () => -12);
     expect(Math.abs(sim.last().out! - TARGET)).toBeLessThan(1.5);
   });
 });
 
-describe('ProgramLeveler: guard быстро отпускает (крик внутри видео не «душит» звук надолго)', () => {
-  // Изолируем guard: программная громкость постоянна (−25), меняется только momentary.
-  // Тогда любая остаточная просадка усиления после крика — вина guard, а не программной оценки.
+describe('ProgramLeveler: guard releases quickly (a shout within a video does not choke the sound for long)', () => {
+  // Isolate the guard: program loudness is constant (−25), only momentary changes.
+  // Then any remaining gain dip after a shout is the guard's fault, not the program estimate's.
   const reading = (momentary: number, program = -25): LoudnessReading => ({
     momentaryLufs: momentary,
     shortTermLufs: momentary,
@@ -449,19 +449,19 @@ describe('ProgramLeveler: guard быстро отпускает (крик вну
   function settled(mode: ModeId): ProgramLeveler {
     const lev = new ProgramLeveler(levelerParamsFor(getModeConfig(mode), TARGET));
     lev.notify('new-media');
-    for (let i = 0; i < 400; i++) lev.update(reading(-25), DT); // 40 с: усиление установилось (+5 дБ)
+    for (let i = 0; i < 400; i++) lev.update(reading(-25), DT); // 40 s: the gain has settled (+5 dB)
     return lev;
   }
   const drive = (lev: ProgramLeveler, seconds: number, momentary: number): LevelerStatus[] =>
     Array.from({ length: Math.round(seconds / DT) }, () => lev.update(reading(momentary), DT));
 
   for (const mode of ['normal', 'night', 'maximum'] as const) {
-    it(`${mode}: после крика усиление возвращается за секунды (≤1.2 дБ за 6 с, ≤0.3 дБ за 12 с), а не за десятки`, () => {
+    it(`${mode}: after a shout the gain recovers within seconds (≤1.2 dB at 6 s, ≤0.3 dB at 12 s), not tens of seconds`, () => {
       const lev = settled(mode);
       const before = lev.gainDb;
       expect(before).toBeGreaterThan(4);
       for (let k = 0; k < 3; k++) {
-        drive(lev, 1, -11); // крик +14 LU над речью
+        drive(lev, 1, -11); // a shout 14 LU over speech
         drive(lev, 6, -25);
         expect(Math.abs(lev.gainDb - before)).toBeLessThan(1.2);
         drive(lev, 6, -25);
@@ -471,33 +471,33 @@ describe('ProgramLeveler: guard быстро отпускает (крик вну
     });
   }
 
-  it('во время крика guard срабатывает и держит выход около цели + margin', () => {
+  it('during a shout the guard triggers and holds the output near target + margin', () => {
     const lev = settled('night');
     const before = lev.gainDb;
     const during = drive(lev, 1.5, -11);
     expect(during.some((s) => s.state === 'guard')).toBe(true);
     expect(Math.min(...during.map((s) => s.gainDb))).toBeLessThan(before - 3);
     const margin = getModeConfig('night').leveler.guardMarginLu;
-    // Атака идёт по 400-мс измерителю, поэтому первые ~0.5 с не в счёт.
+    // The attack follows the 400 ms meter, so the first ~0.5 s do not count.
     const late = during.slice(6);
     for (const s of late) expect(-11 + s.gainDb).toBeLessThan(TARGET + margin + 2);
   });
 
-  it('реклама громче надолго: guard держит, а программное усиление подхватывает, и guard отпускается', () => {
+  it('a long louder ad: the guard holds, the program gain takes over, and the guard releases', () => {
     const lev = settled('normal');
-    // Реклама на 18 LU громче: и momentary, и программная громкость выросли.
-    for (let i = 0; i < 300; i++) lev.update(reading(-7, -7), DT); // 30 с
+    // An ad 18 LU louder: both momentary and program loudness went up.
+    for (let i = 0; i < 300; i++) lev.update(reading(-7, -7), DT); // 30 s
     const s = lev.update(reading(-7, -7), DT);
     expect(-7 + s.gainDb).toBeGreaterThan(TARGET - 1.5);
     expect(-7 + s.gainDb).toBeLessThan(TARGET + 1.5);
     expect(s.state).not.toBe('guard');
   });
 
-  it('guard отпускается и в тишине (после остановки плеера нет «залипшего» смещения)', () => {
+  it('the guard releases in silence too (no stuck offset after the player stops)', () => {
     const lev = settled('night');
     const before = lev.gainDb;
-    drive(lev, 1, -8); // громкий удар
-    drive(lev, 30, -100); // тишина
+    drive(lev, 1, -8); // a loud hit
+    drive(lev, 30, -100); // silence
     drive(lev, 3, -25);
     expect(Math.abs(lev.gainDb - before)).toBeLessThan(0.3);
   });

@@ -5,7 +5,7 @@ import type { MeterSnapshot, RawMeterReading, Settings } from '../../src/shared/
 
 const SETTINGS: Settings = { mode: 'normal', targetLufs: -20, bypass: false, bypassMatch: true };
 
-/** Сырое измерение с заданной громкостью окна (стерео синус: LUFS ≈ dBFS). */
+/** Raw measurement with the given window loudness (stereo sine: LUFS ≈ dBFS). */
 const raw = (lufs: number | null): RawMeterReading =>
   lufs === null
     ? { rmsDb: -100, peakDb: -100, truePeakDb: -100, kPower: 0 }
@@ -16,7 +16,7 @@ function makeCore(settings = SETTINGS) {
   const core = new SessionCore({ setGainDb: (db) => gains.push(db) }, settings);
   core.begin(settings);
   const frames: MeterSnapshot[] = [];
-  /** Один 100-мс отсчёт: вход, потом выход (выход = вход + текущее усиление). */
+  /** One 100 ms sample: input, then output (output = input + current gain). */
   const step = (inLufs: number | null, grDb = 0, limDb = 0): MeterSnapshot => {
     core.onInput(raw(inLufs));
     core.onDynamics('compressor', grDb);
@@ -80,9 +80,9 @@ describe('SessionCore', () => {
 
   it('rate-limits limiter markers (once per 2 s) and ignores small reductions', () => {
     const { frames, step } = makeCore();
-    for (let i = 0; i < 100; i++) step(-25, 0, 0.5); // слабое снижение: маркеров нет
+    for (let i = 0; i < 100; i++) step(-25, 0, 0.5); // slight reduction: no markers
     expect(frames.flatMap((f) => f.events).filter((e) => e.kind === 'limiter')).toHaveLength(0);
-    for (let i = 0; i < 100; i++) step(-25, 0, 3); // 10 с заметного снижения
+    for (let i = 0; i < 100; i++) step(-25, 0, 3); // 10 s of noticeable reduction
     const markers = frames.flatMap((f) => f.events).filter((e) => e.kind === 'limiter');
     expect(markers.length).toBeGreaterThanOrEqual(4);
     expect(markers.length).toBeLessThanOrEqual(6);

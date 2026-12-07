@@ -1,7 +1,7 @@
 /**
- * Движок: владеет AudioContext и графом узлов Web Audio и связывает их с ядром
- * сессии (session-core.ts), где живёт вся логика выравнивания. Живёт в
- * Offscreen Document.
+ * Engine: owns the AudioContext and the Web Audio node graph and connects them to the session
+ * core (session-core.ts), where all leveling logic lives. It lives in the
+ * offscreen document.
  */
 import { WORKLET_MODULE_PATH } from '../shared/constants';
 import { createSerialQueue } from '../shared/serial-queue';
@@ -12,7 +12,7 @@ import { SessionCore, type HistoryPayload } from '../dsp/session-core';
 export type { HistoryPayload } from '../dsp/session-core';
 
 export class AudioEngine {
-  /** start() и stop() идут строго по очереди: пересечение оставило бы «лишний» конвейер. */
+  /** start() and stop() run strictly in turn: an overlap would leave an extra pipeline behind. */
   private readonly serial = createSerialQueue();
   private context: AudioContext | null = null;
   private graph: AudioGraph | null = null;
@@ -49,7 +49,7 @@ export class AudioEngine {
       this.graph = buildAudioGraph(context, stream, this.core.dynamicsParams(), {
         onMeter: (point, raw) => {
           if (point === 'input') this.core.onInput(raw);
-          // Оба анализатора работают с одним периодом: кадр шлём на выходном.
+          // Both analyzers share the same period: the frame is sent on the output one.
           else onSnapshot(this.core.onOutput(raw));
         },
         onDynamics: (stage, grDb) => this.core.onDynamics(stage, grDb),
@@ -62,7 +62,7 @@ export class AudioEngine {
     }
   }
 
-  /** Применить новые настройки (можно вызывать в любой момент). */
+  /** Apply new settings (can be called at any time). */
   setSettings(settings: Settings): void {
     this.core.setSettings(settings);
     const params = this.core.dynamicsParams();
@@ -70,12 +70,12 @@ export class AudioEngine {
     this.graph?.setLimiterParams(params.limiter);
   }
 
-  /** Событие со страницы: смена видео / перемотка. */
+  /** Event from the page: video change / seek. */
   notifyMedia(event: MediaEventKind): void {
     this.core.notifyMedia(event);
   }
 
-  /** История и статистика для клиента, подключившегося к уже идущей сессии. */
+  /** History and statistics for a client joining a session that is already running. */
   getHistory(): HistoryPayload | null {
     return this.graph ? this.core.getHistory() : null;
   }

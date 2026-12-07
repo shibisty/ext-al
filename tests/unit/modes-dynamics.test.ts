@@ -54,14 +54,14 @@ describe('mode tuning invariants', () => {
   });
 });
 
-// ---------- сквозная проверка цепочки на речеподобном сигнале ----------
+// ---------- end-to-end check of the chain on a speech-like signal ----------
 
 function rng(seed: number): () => number {
   let s = seed >>> 0;
   return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296) * 2 - 1;
 }
 
-/** Шум через ФНЧ × слоговая огибающая 4 Гц × уровень сегмента (LU); `peakBoost` — редкие всплески. */
+/** Low-pass filtered noise × 4 Hz syllable envelope × segment level (LU); `peakBoost` — rare bursts. */
 function speechLike(levels: number[], segmentS: number, seed: number, peakBoost = 1): Float32Array {
   const r = rng(seed);
   const seg = Math.round(FS * segmentS);
@@ -88,7 +88,7 @@ function measure(l: Float32Array, r: Float32Array) {
     k.push([l.subarray(s, s + B), r.subarray(s, s + B)]);
     last = m.push(k.takePower());
   }
-  for (let j = 0; j < 10; j++) last = m.push(0); // догнать кэш LRA
+  for (let j = 0; j < 10; j++) last = m.push(0); // catch up with the LRA cache
   return last;
 }
 
@@ -114,13 +114,13 @@ function runChain(x: Float32Array, gainDb: number, mode: ModeId) {
 }
 
 describe('compressor + limiter chain on a speech-like program', () => {
-  // Три сегмента по 12 с: тихо / громко / средне. Входной LRA ≈ 10 LU.
+  // Three 12 s segments: quiet / loud / medium. Input LRA ≈ 10 LU.
   const x = speechLike([-8, 1, -4], 12, 5);
   const input = measure(x, x);
-  const base = TARGET - input.programLufs; // идеальное «выравнивание по программе»
+  const base = TARGET - input.programLufs; // ideal “program-based leveling”
 
   const results = (['normal', 'night', 'maximum'] as ModeId[]).map((mode) => {
-    // Фиксированная подстройка: компенсация потерь на сжатии (в приложении её ведёт петля).
+    // Fixed trim: compensation of compression losses (in the app a loop drives it)
     const trim = { normal: 1.5, night: 3, maximum: 4 }[mode];
     const out = runChain(x, base + trim, mode);
     const m = measure(out.ol, out.or);
@@ -152,14 +152,14 @@ describe('compressor + limiter chain on a speech-like program', () => {
   });
 
   it('limiter really engages on hot material and the true peak stays under the mode ceiling (+0.3 dB tolerance)', () => {
-    const hot = speechLike([2, 6, 4], 8, 9, 6); // материал со всплесками
+    const hot = speechLike([2, 6, 4], 8, 9, 6); // material with bursts
     for (const mode of ['normal', 'night', 'maximum'] as ModeId[]) {
       const ceiling = getModeConfig(mode).limiter.ceilingDb;
-      // +24 дБ: пики заведомо выше потолка, лимитер обязан работать.
+      // +24 dB: the peaks are certainly above the ceiling, the limiter must work.
       const out = runChain(hot, 24, mode);
       expect(out.limMax).toBeGreaterThan(1);
       expect(out.tpDb).toBeLessThan(ceiling + 0.3);
-      // И потолок достигается, а не «задавливается» намного ниже.
+      // And the ceiling is reached, not squashed far below it.
       expect(out.tpDb).toBeGreaterThan(ceiling - 3);
     }
   });

@@ -123,7 +123,7 @@ describe('popup', () => {
 
   it('knows about processing in another tab and reacts when it stops there', async () => {
     env = setupUiEnv();
-    // другая вкладка уже обрабатывается
+    // another tab is already being processed
     await env.chrome.runtime.sendMessage({
       target: 'background',
       type: 'start',

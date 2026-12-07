@@ -1,21 +1,21 @@
 /**
- * Пошаговый тур по окну: затемнение с «окном» вокруг элемента и карточка с пояснением.
+ * Step-by-step tour of the window: a dimmed overlay with a “window” around an element and a card with an explanation.
  *
- * Доступность:
- *  - карточка — role="dialog" aria-modal, заголовок и текст связаны aria-labelledby /
- *    aria-describedby, номер шага объявляется («Шаг 2 из 9»);
- *  - фокус переводится в карточку и не уходит из неё (Tab по кругу), после тура
- *    возвращается туда, где был;
- *  - клавиши: → / Enter — дальше, ← — назад, Esc — закончить;
- *  - при уменьшенном движении — без анимаций и плавной прокрутки;
- *  - шаги, чей элемент не найден или скрыт, пропускаются.
+ * Accessibility:
+ *  - the card is role="dialog" aria-modal; title and text are linked via aria-labelledby /
+ *    aria-describedby, and the step number is announced (“Step 2 of 9”);
+ *  - focus moves into the card and stays there (Tab cycles), and after the tour
+ *    returns to where it was;
+ *  - keys: → / Enter — next, ← — back, Esc — finish;
+ *  - with reduced motion — no animations or smooth scrolling;
+ *  - steps whose element is missing or hidden are skipped.
  */
 import { onLocaleChange, t, type I18nKey } from '../shared/i18n';
 import { el } from './dom';
 import { prefersReducedMotion } from './theme';
 
 export interface TourStep {
-  /** CSS-селектор подсвечиваемого элемента. */
+  /** CSS selector of the highlighted element. */
   target: string;
   title: I18nKey;
   body: I18nKey;
@@ -23,7 +23,7 @@ export interface TourStep {
 
 export interface TourOptions {
   doc?: Document;
-  /** Тур закончен: done — дошли до конца, иначе пропущен. */
+  /** The tour has ended: done — reached the end, otherwise skipped. */
   onFinish?(result: { done: boolean; seen: number }): void;
 }
 
@@ -93,7 +93,7 @@ export function startTour(steps: readonly TourStep[], { doc = document, onFinish
     spot.style.top = `${Math.max(2, r.top - PAD)}px`;
     spot.style.width = `${Math.min(vw - 4, r.width + PAD * 2)}px`;
     spot.style.height = `${r.height + PAD * 2}px`;
-    // Карточка — под элементом, если там хватает места, иначе над ним, иначе внизу экрана.
+    // The card goes below the element if there is room, otherwise above it, otherwise at the bottom of the screen.
     const cardH = card.offsetHeight || 160;
     const below = r.bottom + PAD + GAP;
     const above = r.top - PAD - GAP - cardH;
@@ -118,7 +118,7 @@ export function startTour(steps: readonly TourStep[], { doc = document, onFinish
     const target = doc.querySelector<HTMLElement>(step.target);
     target?.scrollIntoView?.({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
     place();
-    // После плавной прокрутки элемент сдвигается: пересчитать ещё раз.
+    // After smooth scrolling the element moves: recompute once more.
     if (!reduced) setTimeout(place, 350);
     if (focus) next.focus();
   }
@@ -154,7 +154,7 @@ export function startTour(steps: readonly TourStep[], { doc = document, onFinish
       e.preventDefault();
       goBack();
     } else if (e.key === 'Tab') {
-      // фокус не уходит из карточки
+      // focus does not leave the card
       const focusable = [skip, back, next].filter((b) => !b.disabled);
       const i = focusable.indexOf(doc.activeElement as HTMLButtonElement);
       e.preventDefault();
@@ -166,7 +166,7 @@ export function startTour(steps: readonly TourStep[], { doc = document, onFinish
   skip.addEventListener('click', () => finish(false));
   back.addEventListener('click', goBack);
   next.addEventListener('click', goNext);
-  // Клик по затемнению не закрывает тур: легко промахнуться, а начать заново дольше.
+  // A click on the dimmed area does not close the tour: it is easy to misclick, and starting over takes longer.
   doc.addEventListener('keydown', onKey, true);
   doc.defaultView?.addEventListener('resize', place);
   const offLocale = onLocaleChange(() => render(false));
@@ -185,7 +185,7 @@ export function startTour(steps: readonly TourStep[], { doc = document, onFinish
   };
 }
 
-/** Тур по popup. Порядок — сверху вниз, как глаз читает окно. */
+/** Popup tour. Order: top to bottom, the way the eye reads the window. */
 export const POPUP_TOUR: readonly TourStep[] = [
   { target: '#toggle', title: 'tour.toggle.title', body: 'tour.toggle.body' },
   { target: '[data-tour="mode"]', title: 'tour.mode.title', body: 'tour.mode.body' },

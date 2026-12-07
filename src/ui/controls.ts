@@ -1,10 +1,10 @@
 /**
- * Блок настроек (одинаковый в popup и side panel):
- *  - режим;
- *  - целевая громкость: ПОЛЗУНОК и ТЕКСТОВОЕ ПОЛЕ связаны между собой;
- *    в поле можно вставить значение вручную («−23,5», «-14 LUFS»),
- *    стрелки ↑/↓ меняют на 0.5 (с Shift — на 0.1), рядом быстрые пресеты;
- *  - bypass и подгонка громкости при bypass (честный A/B).
+ * Settings block (the same in the popup and side panel):
+ *  - mode;
+ *  - target loudness: the SLIDER and the TEXT FIELD are linked;
+ *    a value can be pasted into the field by hand (“−23,5”, “-14 LUFS”),
+ *    ↑/↓ arrows change it by 0.5 (with Shift — by 0.1), quick presets alongside;
+ *  - bypass and loudness matching in bypass (a fair A/B).
  */
 import { t, type I18nKey } from '../shared/i18n';
 import { MODE_IDS, TARGET_LUFS_MAX, TARGET_LUFS_MIN, normalizeSettings } from '../shared/settings';
@@ -13,9 +13,9 @@ import { el } from './dom';
 import { clampTarget, formatTargetForInput, parseLufsInput } from './lufs-input';
 
 export interface ControlsHandle {
-  /** Обновить значения в интерфейсе (без вызова onChange). */
+  /** Update the values in the UI (without calling onChange). */
   setSettings(settings: Settings): void;
-  /** Снять таймеры отложенного применения (перед пересборкой блока). */
+  /** Clear pending delayed-apply timers (before the block is rebuilt). */
   dispose(): void;
 }
 
@@ -31,7 +31,7 @@ const PRESETS: readonly { value: number; hint: I18nKey }[] = [
   { value: -23, hint: 'controls.preset.ebu' },
 ];
 const SLIDER_STEP = 0.5;
-/** Пока пользователь двигает ползунок или печатает, применяем с задержкой. */
+/** While the user drags the slider or types, apply with a delay. */
 const SLIDER_DEBOUNCE_MS = 120;
 const TEXT_DEBOUNCE_MS = 600;
 
@@ -42,7 +42,7 @@ export function mountControls(
 ): ControlsHandle {
   let settings = normalizeSettings(initial);
 
-  // ----- режим -----
+  // ----- mode -----
   const modeRow = el('label', 'row');
   modeRow.append(el('span', undefined, t('controls.mode')));
   const mode = el('select');
@@ -53,7 +53,7 @@ export function mountControls(
   }
   modeRow.append(mode);
 
-  // ----- целевая громкость: поле + ползунок + пресеты -----
+  // ----- target loudness: field + slider + presets -----
   const targetBox = el('div', 'target');
   const targetRow = el('div', 'row');
   targetRow.append(el('span', undefined, t('controls.target')));
@@ -97,7 +97,7 @@ export function mountControls(
   matchRow.append(match, el('span', undefined, t('controls.bypassMatch')));
   matchRow.title = t('controls.bypassMatchTitle');
 
-  // Якоря для тура по окну (ui/tour.ts).
+  // Anchors for the window tour (ui/tour.ts).
   modeRow.dataset.tour = 'mode';
   targetBox.dataset.tour = 'target';
   const bypassBox = el('div', 'bypass-box');
@@ -105,7 +105,7 @@ export function mountControls(
   bypassBox.append(bypassRow, matchRow);
   container.replaceChildren(modeRow, targetBox, bypassBox);
 
-  // ----- применение изменений -----
+  // ----- applying changes -----
   let timer: ReturnType<typeof setTimeout> | undefined;
   const commit = (patch: Partial<Settings>): void => {
     settings = normalizeSettings({ ...settings, ...patch });
@@ -127,7 +127,7 @@ export function mountControls(
 
   const render = (): void => {
     mode.value = settings.mode;
-    // Не затираем то, что пользователь печатает прямо сейчас.
+    // Don't overwrite what the user is typing right now.
     if (document.activeElement !== text) showTarget(settings.targetLufs);
     else range.value = String(settings.targetLufs);
     bypass.checked = settings.bypass;
@@ -135,7 +135,7 @@ export function mountControls(
     matchRow.classList.toggle('dim', !settings.bypass);
   };
 
-  // ----- ползунок -----
+  // ----- slider -----
   range.addEventListener('input', () => {
     const value = clampTarget(Number(range.value));
     text.value = formatTargetForInput(value);
@@ -147,11 +147,11 @@ export function mountControls(
     if (value !== settings.targetLufs) commit({ targetLufs: value });
   });
 
-  // ----- текстовое поле -----
+  // ----- text field -----
   text.addEventListener('input', () => {
     const value = parseLufsInput(text.value);
-    // Во время набора применяем только значение, уже лежащее в допустимых границах:
-    // промежуточное «-2» на пути к «-23» не должно менять громкость.
+    // While typing, apply only a value that is already within the allowed range:
+    // an intermediate “-2” on the way to “-23” must not change the loudness.
     if (value === null || value < TARGET_LUFS_MIN || value > TARGET_LUFS_MAX) return;
     showTarget(value, { keepText: true });
     commitLater({ targetLufs: clampTarget(value) }, TEXT_DEBOUNCE_MS);
@@ -159,9 +159,9 @@ export function mountControls(
   const commitText = (): void => {
     const value = parseLufsInput(text.value);
     const next = value === null ? settings.targetLufs : clampTarget(value);
-    showTarget(next); // перепишет поле нормализованным значением («−90» → −40)
+    showTarget(next); // rewrites the field with the normalised value (“−90” → −40)
     clearTimeout(timer);
-    // При уходе из поля приходят и change, и blur: не отправляем одно и то же дважды.
+    // Leaving the field fires both change and blur: don't send the same value twice.
     if (next !== settings.targetLufs) commit({ targetLufs: next });
   };
   text.addEventListener('change', commitText);
@@ -182,7 +182,7 @@ export function mountControls(
   });
   text.addEventListener('focus', () => text.select());
 
-  // ----- пресеты, режим, bypass -----
+  // ----- presets, mode, bypass -----
   presets.addEventListener('click', (e) => {
     const target = (e.target as HTMLElement).closest<HTMLButtonElement>('button.preset');
     if (!target?.dataset.value) return;

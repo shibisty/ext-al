@@ -4,7 +4,7 @@ import { route } from '../../src/background/router';
 import type { OffscreenMessage, Result } from '../../src/shared/messages';
 import { DEFAULT_SETTINGS } from '../../src/shared/settings';
 
-/** Подделка offscreen document + состояния; журнал вызовов в log. */
+/** Fake offscreen document + state; call journal in log. */
 function setup(opts: { startResult?: Result; sendThrows?: boolean; stopThrows?: boolean; createDelayMs?: number } = {}) {
   const log: string[] = [];
   let exists = false;
@@ -101,7 +101,7 @@ describe('CaptureService', () => {
   it('concurrent starts are serialised: one document, the last tab wins', async () => {
     const t = setup({ createDelayMs: 5 });
     await Promise.all([t.svc.start(start(1)), t.svc.start(start(2))]);
-    expect(t.log.filter((l) => l === 'create')).toHaveLength(2); // второй старт пересоздаёт после стопа
+    expect(t.log.filter((l) => l === 'create')).toHaveLength(2); // the second start recreates it after the stop
     expect(t.log.filter((l) => l === 'close')).toHaveLength(1);
     expect(t.activeTab).toBe(2);
     expect(t.exists).toBe(true);

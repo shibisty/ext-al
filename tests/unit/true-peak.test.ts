@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TruePeakAccumulator, TruePeakEstimator } from '../../src/dsp/analysis/true-peak-analyzer';
 import { amplitudeToDb } from '../../src/dsp/analysis/db';
 
-/** Эталон: интерполяция «в лоб» длинным sinc (±200 отсчётов) в произвольной точке. */
+/** Reference: brute-force interpolation with a long sinc (±200 taps) at an arbitrary point. */
 function referenceTruePeak(x: Float32Array, factor = 16): number {
   let max = 0;
   for (let n = 250; n < x.length - 250; n++) {
@@ -25,7 +25,7 @@ function tone(freqOverFs: number, phase: number, amplitude: number, n: number): 
   return Float32Array.from({ length: n }, (_, i) => amplitude * Math.sin(2 * Math.PI * freqOverFs * i + phase));
 }
 
-/** Оценка по установившемуся участку (как в эталоне: без разгона фильтра на краях). */
+/** Estimate over the steady-state part (as in the reference: without filter ramp-up at the edges). */
 function estimate(x: Float32Array, skip = 250): number {
   const e = new TruePeakEstimator();
   let max = 0;

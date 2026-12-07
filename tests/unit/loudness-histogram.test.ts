@@ -9,7 +9,7 @@ describe('LoudnessHistogram', () => {
     expect(h.gatedLufs()).toBeNull();
     expect(h.lraLu()).toBeNull();
     h.add(0);
-    h.add(lufsToPower(-80)); // ниже абсолютного гейта
+    h.add(lufsToPower(-80)); // below the absolute gate
     expect(h.count).toBe(0);
     expect(h.gatedLufs()).toBeNull();
   });

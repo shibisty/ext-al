@@ -1,11 +1,11 @@
 /**
- * Построение аудиографа:
+ * Building the audio graph:
  *
  *   MediaStreamSource -> [in meter] -> Gain -> Compressor -> Limiter -> [out meter] -> destination
  *
- * Gain управляется Program Leveler; компрессор и лимитер — AudioWorklet
- * (compressor.ts, limiter.ts); измерители — проходные AudioWorklet-узлы.
- * Лимитер вносит задержку ≈ 2 мс (lookahead).
+ * Gain is driven by the Program Leveler; the compressor and limiter are AudioWorklets
+ * (compressor.ts, limiter.ts); the meters are pass-through AudioWorklet nodes.
+ * The limiter adds ≈ 2 ms of latency (lookahead).
  */
 import {
   ANALYZER_PROCESSOR_NAME,
@@ -20,14 +20,14 @@ import type { LimiterParams } from '../dsp/processing/limiter';
 export type MeterPoint = 'input' | 'output';
 export type MeterListener = (point: MeterPoint, reading: RawMeterReading) => void;
 export type DynamicsStage = 'compressor' | 'limiter';
-/** grDb ≥ 0: максимальное снижение усиления за окно. */
+/** grDb ≥ 0: maximum gain reduction over the window. */
 export type DynamicsListener = (stage: DynamicsStage, grDb: number) => void;
 
-/** Сглаживание ступенек усиления (контроллер обновляется 10 Гц), с. */
+/** Smoothing of gain steps (the controller updates at 10 Hz), s. */
 const GAIN_SMOOTHING_TAU_S = 0.1;
 
 export interface AudioGraph {
-  /** Задать усиление в дБ (плавно). */
+  /** Set the gain in dB (smoothly). */
   setGainDb(db: number): void;
   setCompressorParams(params: CompressorParams): void;
   setLimiterParams(params: LimiterParams): void;
@@ -83,7 +83,7 @@ function createDynamicsNode(
   return node;
 }
 
-/** Worklet-модуль должен быть уже загружен через audioWorklet.addModule(). */
+/** The worklet module must already be loaded via audioWorklet.addModule(). */
 export function buildAudioGraph(
   context: AudioContext,
   stream: MediaStream,

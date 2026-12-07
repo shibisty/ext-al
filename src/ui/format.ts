@@ -1,4 +1,4 @@
-/** Форматирование чисел для popup и side panel. Юникодный минус «−» только для показа. */
+/** Number formatting for the popup and side panel. The Unicode minus “−” is for display only. */
 import { t, type I18nKey } from '../shared/i18n';
 import type { DynamicsStatus, LevelerState, LevelerStatus, LoudnessReading, SessionStatsSnapshot } from '../shared/types';
 
@@ -10,12 +10,12 @@ export function formatLufs(lufs: number): string {
   return lufs <= -99 ? '—' : lufs.toFixed(1).replace('-', '−');
 }
 
-/** Значение в LU: «—» для null. */
+/** Value in LU: “—” for null. */
 export function formatLu(value: number | null): string {
   return value === null ? '—' : value.toFixed(1);
 }
 
-/** Со знаком: «+9.2», «−3.1», «0.0». */
+/** Signed: “+9.2”, “−3.1”, “0.0”. */
 export function formatSigned(db: number): string {
   const abs = Math.abs(db).toFixed(1);
   if (Number.parseFloat(abs) === 0) return '0.0';
@@ -31,7 +31,7 @@ export function formatLoudness(l: LoudnessReading): string {
   });
 }
 
-/** Ключ строки для каждого состояния: компилятор проверит, что ни одно не забыто. */
+/** String key for every state: the compiler checks that none is missing. */
 export const STATE_KEYS: Record<LevelerState, I18nKey> = {
   tracking: 'state.tracking',
   'fast-lock': 'state.fast-lock',
@@ -53,7 +53,7 @@ export function formatDynamics(d: DynamicsStatus): string {
   return t('fmt.dynamics', { comp: formatReduction(d.compressorGrDb), lim: formatReduction(d.limiterGrDb) });
 }
 
-/** «м:сс» или «ч:мм:сс». */
+/** “m:ss” or “h:mm:ss”. */
 export function formatDuration(seconds: number): string {
   const total = Math.max(0, Math.round(seconds));
   const h = Math.floor(total / 3600);
@@ -63,7 +63,7 @@ export function formatDuration(seconds: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 }
 
-/** Строка о разбросе громкости между видео (главная метрика качества выравнивания). */
+/** Line about the loudness spread between videos (the key leveling quality metric). */
 export function formatSpread(stats: SessionStatsSnapshot): string {
   if (stats.outputSpreadLu === null || stats.inputSpreadLu === null) return t('fmt.spreadPending');
   return t('fmt.spread', { out: formatLu(stats.outputSpreadLu), in: formatLu(stats.inputSpreadLu) });

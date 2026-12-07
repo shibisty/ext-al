@@ -1,22 +1,22 @@
 /**
- * Lookahead true-peak лимитер (brickwall).
+ * Lookahead true-peak limiter (brickwall).
  *
- * Схема (линейная область, каналы связаны общим усилением):
- *   1. true-peak оценка входа -> требуемое усиление req = ceiling / peak (≤ 1);
- *   2. скользящий минимум req за окно W (смотрим «вперёд» относительно звука);
- *   3. скользящее среднее минимума за W -> гладкий спад усиления ДО прихода пика;
- *   4. возврат усиления ограничен постоянной времени release.
- * Звук задержан на latencySamples = LAG + W − 1, так что на пике усиление
- * гарантированно ≤ требуемого: выход не превышает ceiling (по оценке true peak).
+ * Scheme (linear domain, channels linked by a common gain):
+ *   1. true-peak estimate of the input -> required gain req = ceiling / peak (≤ 1);
+ *   2. sliding minimum of req over a window W (looking “ahead” of the audio);
+ *   3. sliding mean of that minimum over W -> a smooth gain dip BEFORE the peak arrives;
+ *   4. gain recovery is limited by the release time constant.
+ * Audio is delayed by latencySamples = LAG + W − 1, so at the peak the gain
+ * is guaranteed to be ≤ the required one: the output does not exceed the ceiling (by the true-peak estimate).
  */
 import { TRUE_PEAK_LAG, TruePeakEstimator } from '../analysis/true-peak-analyzer';
 
 export interface LimiterParams {
-  /** Потолок, dBTP. */
+  /** Ceiling, dBTP. */
   ceilingDb: number;
-  /** Время возврата усиления, с. */
+  /** Gain recovery time, s. */
   releaseS: number;
-  /** false — лимитер прозрачен (усиление плавно возвращается к 1). */
+  /** false — the limiter is transparent (gain smoothly returns to 1). */
   enabled: boolean;
 }
 
@@ -25,9 +25,9 @@ export const DEFAULT_LIMITER_PARAMS: LimiterParams = { ceilingDb: -1, releaseS: 
 const RECALC_EVERY = 8192;
 
 export class Limiter {
-  /** Окно упреждения, отсчётов. */
+  /** Lookahead window, samples. */
   readonly lookaheadSamples: number;
-  /** Задержка звука, отсчётов. */
+  /** Audio delay, samples. */
   readonly latencySamples: number;
 
   private params: LimiterParams;
@@ -69,7 +69,7 @@ export class Limiter {
     this.releaseCoef = 1 - Math.exp(-1 / (Math.max(1e-4, this.params.releaseS) * this.sampleRate));
   }
 
-  /** Максимальное снижение усиления с прошлого вызова, дБ (≥ 0). Сбрасывает счётчик. */
+  /** Maximum gain reduction since the last call, dB (≥ 0). Resets the counter. */
   takeReductionDb(): number {
     const db = this.minGain >= 1 ? 0 : -20 * Math.log10(this.minGain);
     this.minGain = 1;
@@ -86,7 +86,7 @@ export class Limiter {
     const D = this.latencySamples;
 
     for (let i = 0; i < frames; i++) {
-      // 1. Требуемое усиление по true peak (связанные каналы).
+      // 1. Required gain from the true peak (linked channels).
       let peak = 0;
       for (let c = 0; c < channels; c++) {
         const p = this.estimators[c]!.push(inputs[c]![i]!);
@@ -94,7 +94,7 @@ export class Limiter {
       }
       const req = this.params.enabled && peak > this.ceilingLin ? this.ceilingLin / peak : 1;
 
-      // 2. Скользящий минимум за W.
+      // 2. Sliding minimum over W.
       this.reqRing[this.reqPos] = req;
       this.reqPos = (this.reqPos + 1) % W;
       let gm = 1;
@@ -103,7 +103,7 @@ export class Limiter {
         if (v < gm) gm = v;
       }
 
-      // 3. Скользящее среднее минимума за W.
+      // 3. Sliding mean of the minimum over W.
       this.gmSum += gm - this.gmRing[this.gmPos]!;
       this.gmRing[this.gmPos] = gm;
       this.gmPos = (this.gmPos + 1) % W;
@@ -115,11 +115,11 @@ export class Limiter {
       }
       const smoothed = Math.min(1, Math.max(0, this.gmSum / W));
 
-      // 4. Мгновенно вниз (уже сглажено), медленно вверх.
+      // 4. Instantly down (already smoothed), slowly up.
       this.gain = smoothed < this.gain ? smoothed : this.gain + this.releaseCoef * (smoothed - this.gain);
       if (this.gain < this.minGain) this.minGain = this.gain;
 
-      // 5. Задержанный звук × усиление.
+      // 5. Delayed audio × gain.
       for (let c = 0; c < channels; c++) {
         const delay = this.delays[c]!;
         const delayed = delay[this.delayPos]!;

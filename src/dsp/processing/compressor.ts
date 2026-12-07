@@ -1,25 +1,25 @@
 /**
- * Компрессор динамического диапазона (feed-forward, soft knee, связанные каналы).
+ * Dynamic range compressor (feed-forward, soft knee, linked channels).
  *
- * Детектор работает по K-взвешенной мощности (шкала LUFS), поэтому порог
- * задаётся в LUFS и привязан к целевой громкости: «сжимаем то, что заметно
- * громче цели». Усиление считается в дБ, сглаживается атакой/релизом.
- * Make-up здесь нет: общий уровень поддерживает Program Leveler
- * (его подстройка по уровню на выходе компенсирует потери на сжатии).
+ * The detector works on K-weighted power (LUFS scale), so the threshold
+ * is set in LUFS and tied to the target loudness: “compress what is noticeably
+ * louder than the target”. Gain is computed in dB and smoothed with attack/release.
+ * There is no make-up gain here: the overall level is kept by the Program Leveler
+ * (its output-based trim compensates for what compression takes away).
  */
 import { SILENCE_DB } from '../audio-config';
 import { Biquad, channelWeight, kWeightingCoefficients } from '../analysis/k-weighting';
 import { LUFS_OFFSET } from '../analysis/loudness-gate';
 
 export interface CompressorParams {
-  /** Порог, LUFS (шкала K-взвешенной мощности детектора). */
+  /** Threshold, LUFS (the detector's K-weighted power scale). */
   thresholdLufs: number;
   ratio: number;
-  /** Ширина мягкого колена, дБ. */
+  /** Soft knee width, dB. */
   kneeDb: number;
   attackS: number;
   releaseS: number;
-  /** false — компрессор прозрачен (снижение усиления плавно уходит в 0). */
+  /** false — the compressor is transparent (gain reduction smoothly returns to 0). */
   enabled: boolean;
 }
 
@@ -32,17 +32,17 @@ export const DEFAULT_COMPRESSOR_PARAMS: CompressorParams = {
   enabled: true,
 };
 
-/** Постоянная времени сглаживания мощности в детекторе, с. */
+/** Time constant of the detector's power smoothing, s. */
 const DETECTOR_TAU_S = 0.03;
 
-/** Статическая характеристика: снижение усиления, дБ (≤ 0), для уровня `levelDb`. */
+/** Static curve: gain reduction, dB (≤ 0), for level `levelDb`. */
 export function gainReductionDb(
   levelDb: number,
   p: Pick<CompressorParams, 'thresholdLufs' | 'ratio' | 'kneeDb'>,
 ): number {
   if (p.ratio <= 1) return 0;
   const over = levelDb - p.thresholdLufs;
-  const slope = 1 / p.ratio - 1; // отрицательный
+  const slope = 1 / p.ratio - 1; // negative
   const knee = p.kneeDb;
   if (knee > 0 && 2 * over < -knee) return 0;
   if (knee > 0 && Math.abs(2 * over) <= knee) {
@@ -67,7 +67,7 @@ export class Compressor {
   private channels: DetectorChannel[] = [];
 
   private power = 0;
-  private grDb = 0; // текущее сглаженное снижение, ≤ 0
+  private grDb = 0; // current smoothed reduction, ≤ 0
   private maxReductionDb = 0;
 
   constructor(
@@ -85,7 +85,7 @@ export class Compressor {
     this.updateCoefficients();
   }
 
-  /** Максимальное снижение усиления с прошлого вызова, дБ (≥ 0). Сбрасывает счётчик. */
+  /** Maximum gain reduction since the last call, dB (≥ 0). Resets the counter. */
   takeReductionDb(): number {
     const db = this.maxReductionDb;
     this.maxReductionDb = 0;
@@ -100,7 +100,7 @@ export class Compressor {
     const frames = inputs[0]!.length;
     const p = this.params;
     for (let i = 0; i < frames; i++) {
-      // Детектор: K-взвешенная мощность, сумма по каналам с весами.
+      // Detector: K-weighted power, weighted sum over channels.
       let instant = 0;
       for (let c = 0; c < count; c++) {
         const ch = this.channels[c]!;

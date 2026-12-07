@@ -1,247 +1,247 @@
-# Запуск
+# Getting started
 
 ```bash
 npm install
-npm run build        # dist/: страницы, service worker, worklet, content script, theme-init, манифест
-npm run check        # typecheck + unit-тесты + сборка (то, что должно быть зелёным перед коммитом)
-npm test             # unit-тесты (DSP, сервисы, i18n, сборка, popup и панель в jsdom)
-npm run dev          # пересборка dist/ при изменениях (все части сразу)
-npm run e2e          # браузерные тесты: контролы, график, настоящий AudioEngine (≈ 1 мин)
-npm run e2e:ext      # собранное расширение целиком в Chrome: приветствие, тур, темы, языки, захват (≈ 40 с)
-npm run screenshots  # скриншоты для README в docs/screenshots/ на настоящем захвате (≈ 2 мин)
-npm run e2e:soak     # soak в реальном времени (≈ 3 мин), см. этап 7
-npm run bench:dsp    # нагрузка каждой ступени DSP
-npm run soak -- 3600 1                      # soak: 1 час звука, seed 1, хаотичный сценарий
-npm run soak -- 1500 7 night -20 calm       # замер точности: режим night, цель −20, без возмущений
+npm run build        # dist/: pages, service worker, worklet, content script, theme-init, manifest
+npm run check        # typecheck + unit tests + build (what must be green before a commit)
+npm test             # unit tests (DSP, services, i18n, build, popup and panel in jsdom)
+npm run dev          # rebuild dist/ on changes (all parts at once)
+npm run e2e          # browser tests: controls, graph, the real AudioEngine (≈ 1 min)
+npm run e2e:ext      # the whole built extension in Chrome: welcome page, tour, themes, languages, capture (≈ 40 s)
+npm run screenshots  # README screenshots in docs/screenshots/ on real capture (≈ 2 min)
+npm run e2e:soak     # real-time soak (≈ 3 min), see stage 7
+npm run bench:dsp    # load of each DSP stage
+npm run soak -- 3600 1                      # soak: 1 hour of audio, seed 1, chaotic scenario
+npm run soak -- 1500 7 night -20 calm       # accuracy measurement: night mode, target −20, no disturbances
 ```
 
-Браузерные тесты используют установленный Google Chrome (`channel: 'chrome'`);
-другой браузер — через переменную `CHROME_PATH`. Скачивать Chromium для Playwright не нужно.
-`HEADED=1 npm run e2e:ext` — то же с видимым окном.
+The browser tests use the installed Google Chrome (`channel: 'chrome'`);
+another browser can be set with the `CHROME_PATH` variable. There is no need to download Chromium for Playwright.
+`HEADED=1 npm run e2e:ext` runs the same with a visible window.
 
-В `dist/` появляются: `manifest.json`, `service-worker.js`, `audio-processors.js` (один файл,
-без `import`), `media-change-detector.js` и `theme-init.js` (IIFE), `popup/`, `sidepanel/`,
-`welcome/`, `offscreen/`, `_locales/`. Сборка сама проверяет полноту dist и падает, если чего-то нет.
+`dist/` contains: `manifest.json`, `service-worker.js`, `audio-processors.js` (a single file
+without `import`), `media-change-detector.js` and `theme-init.js` (IIFE), `popup/`, `sidepanel/`,
+`welcome/`, `offscreen/`, `_locales/`. The build checks that dist is complete and fails if anything is missing.
 
-Установка в Chrome (123+):
-1. `chrome://extensions` → включить «Режим разработчика».
-2. «Загрузить распакованное расширение» → папка `dist/`
-   (после пересборки нажимать «Обновить» на карточке расширения).
-3. Открыть вкладку с YouTube, нажать иконку расширения → «Включить для этой вкладки».
+Installing in Chrome (123+):
+1. `chrome://extensions` → turn on “Developer mode”.
+2. “Load unpacked” → the `dist/` folder
+   (after a rebuild, press “Reload” on the extension card).
+3. Open a YouTube tab, click the extension icon → “Enable for this tab”.
 
-## Что добавляет этап 9 (доступность, первое знакомство, тур, скриншоты)
+## What stage 9 adds (accessibility, first run, tour, screenshots)
 
-**Доступность.** `UiPrefs` дополнены полями `textSize`, `contrast`, `motion`, `palette`, `announce`.
-Всё превращается в атрибуты `<html>` (`ui/theme.ts → applyAppearance`), их ставит и theme-init до
-отрисовки. CSS: `--scale` для всех размеров шрифта и ширины popup, блок `[data-contrast='high']`,
-отключение анимаций при `data-motion='reduce'` или системном prefers-reduced-motion, палитра
-Okabe–Ito в `--graph-*`. График берёт цвета из `--graph-*`, при высоком контрасте рисует толще,
-масштабирует подписи и при уменьшенном движении перерисовывается не чаще раза в секунду.
-Озвучивание — `ui/announcer.ts` (aria-live, пауза 4 с, последнее изменение не теряется).
+**Accessibility.** `UiPrefs` gained the fields `textSize`, `contrast`, `motion`, `palette`, `announce`.
+They all become attributes on `<html>` (`ui/theme.ts → applyAppearance`), which theme-init also sets before
+the first paint. CSS: `--scale` for every font size and the popup width, a `[data-contrast='high']` block,
+animations off with `data-motion='reduce'` or the system prefers-reduced-motion, the Okabe–Ito palette
+in `--graph-*`. The graph takes its colours from `--graph-*`, draws thicker lines with high contrast,
+scales its labels and with reduced motion redraws at most once a second.
+Announcements — `ui/announcer.ts` (aria-live, 4 s pause, the last change is not lost).
 
-**Первое знакомство.** `background/onboarding.ts`: при `onInstalled` с reason `install` открывается
-`welcome/index.html` (она же `options_ui`). Шаги: доступность с живым примером → тур → «как начать».
-Тур — `ui/tour.ts` поверх настоящего popup во фрейме (`?demo=1&tour=1&embedded=1`): демо-поток
-`ui/demo/demo-feed.ts` гонит настоящий `SessionCore` на синтетических отсчётах трёх роликов,
-настройки звука в демо живут в памяти. Состояние — ключ `onboarding` (`welcomeDone`, `tourDone`);
-пока тур не пройден, popup показывает предложение; кнопка «Тур» внизу запускает его снова.
+**First run.** `background/onboarding.ts`: on `onInstalled` with reason `install` it opens
+`welcome/index.html` (which is also the `options_ui` page). Steps: accessibility with a live preview → tour → “getting started”.
+The tour is `ui/tour.ts` on top of the real popup in a frame (`?demo=1&tour=1&embedded=1`): the demo stream
+`ui/demo/demo-feed.ts` drives the real `SessionCore` with synthetic samples of three clips;
+in demo mode audio settings live in memory. State — the `onboarding` key (`welcomeDone`, `tourDone`);
+until the tour is done the popup offers it; the “Tour” button at the bottom starts it again.
 
-**Исправлено:** окно, открытое посреди обработки (боковая панель, повторно открытый popup),
-начинало график с пустого места. Порты chrome.runtime сериализуют сообщения в JSON, а история
-передавалась `Float32Array`, которые превращались в объекты и отвергались проверкой. Теперь
-история идёт обычными массивами (`encodeHistory` / `decodeHistory`, NaN → null), а поддельные
-порты в тестах тоже сериализуют через JSON — так эта ошибка ловится юнит-тестом.
+**Fixed:** a window opened mid-processing (the side panel, a reopened popup)
+started the graph from scratch. chrome.runtime ports serialise messages as JSON, and the history
+was sent as `Float32Array`s, which turned into objects and were rejected by the check. Now
+the history travels as plain arrays (`encodeHistory` / `decodeHistory`, NaN → null), and the fake
+ports in the tests serialise through JSON too — so this bug is caught by a unit test.
 
-## Что добавляет этап 8 (стек, архитектура, темы, языки)
+## What stage 8 adds (stack, architecture, themes, languages)
 
-**Стек.** TypeScript 7 (strict, `verbatimModuleSyntax`), Vite 8, Vitest 5, jsdom, playwright-core.
-Вместо трёх конфигов Vite — один: `build/extension-plugin.ts` дособирает worklet, content
-script и theme-init в самодостаточные файлы, генерирует манифест (версия из `package.json`)
-и проверяет dist. Корень сборки — `src/`, поэтому пути короче: `popup/index.html`.
+**Stack.** TypeScript 7 (strict, `verbatimModuleSyntax`), Vite 8, Vitest 5, jsdom, playwright-core.
+Instead of three Vite configs there is one: `build/extension-plugin.ts` builds the worklet, the content
+script and theme-init as self-contained files, generates the manifest (version from `package.json`)
+and checks dist. The build root is `src/`, so paths are shorter: `popup/index.html`.
 
-**Архитектура.** `src/audio` разделён на `dsp/` (без Web Audio, гоняется в Node) и `engine/`
-(AudioContext, граф, worklet'ы). Service worker и offscreen — тонкие подписки на chrome.* поверх
-`background/capture-service.ts` и `offscreen/offscreen-host.ts`, куда платформа внедряется: обе
-части теперь покрыты тестами. Общий для popup и панели код вынесен в `ui/` (`shell.ts`,
-`settings-binding.ts`, `readouts.ts`); страницы — `popup-app.ts` и `panel-app.ts`.
-Хранилище — `shared/storage.ts` (типизированные значения с подпиской).
+**Architecture.** `src/audio` was split into `dsp/` (no Web Audio, runs in Node) and `engine/`
+(AudioContext, graph, worklets). The service worker and the offscreen document are thin chrome.* subscriptions on top of
+`background/capture-service.ts` and `offscreen/offscreen-host.ts`, into which the platform is injected: both
+parts are now covered by tests. Code shared by the popup and the panel moved to `ui/` (`shell.ts`,
+`settings-binding.ts`, `readouts.ts`); the pages are `popup-app.ts` and `panel-app.ts`.
+Storage — `shared/storage.ts` (typed values with subscriptions).
 
-**Темы.** Системная / Светлая / Тёмная: все цвета в `ui/styles.css` через `light-dark()`,
-выбор — `data-theme` на `<html>`. `theme-init.js` ставит тему по зеркалу в localStorage
-до отрисовки. График читает цвета темы через пробник (`ui/theme.ts → resolveColors`) и
-перерисовывается при смене темы, в том числе системной. Минимальный Chrome поднят до 123
+**Themes.** System / Light / Dark: all colours in `ui/styles.css` use `light-dark()`,
+the choice is `data-theme` on `<html>`. `theme-init.js` applies the theme from the localStorage mirror
+before the first paint. The graph reads theme colours through a probe (`ui/theme.ts → resolveColors`) and
+redraws on a theme change, including the system one. The minimum Chrome version is now 123
 (`light-dark()`).
 
-**Языки.** Английский (эталон, `shared/i18n/en.ts`) и русский; «Авто» — по языку браузера
-(ru / uk / be → русский). Статичная разметка — атрибуты `data-i18n*`, динамика — `t()`.
-Язык меняется на лету в обеих страницах. Имя и описание расширения — `public/_locales`.
-Тест `i18n.test.ts` проверяет полноту словарей, плейсхолдеры, ключи в HTML и `t('…')`,
-а также что в коде не осталось кириллицы мимо словаря.
+**Languages.** English (reference, `shared/i18n/en.ts`) and Russian; “Auto” follows the browser language
+(ru / uk / be → Russian). Static markup uses `data-i18n*` attributes, dynamic text uses `t()`.
+The language switches on the fly in all pages. The extension name and description are in `public/_locales`.
+`i18n.test.ts` checks that the dictionaries are complete, the placeholders, the keys in HTML and in `t('…')`,
+and that no Cyrillic text is left in the code outside the dictionary.
 
-**Исправлено попутно:**
-- Боковая панель опрашивала фон раз в 1.5 с (будила service worker); теперь следит за
-  `storage.session` и переподключается сама, если порт оборвался посреди обработки.
-- Если offscreen document закрывался без ведома фона, popup продолжал показывать
-  «обрабатывается»: `get-state` теперь сверяет состояние с живым документом.
-- Если offscreen document не отвечал на старт, он оставался открытым; теперь он
-  закрывается, а popup получает обычный ответ `{ ok: false, error }`.
-- Popup узнаёт, что обработка остановилась (закрыли вкладку, перезагрузили страницу),
-  без переоткрытия.
+**Fixed along the way:**
+- The side panel polled the background every 1.5 s (waking the service worker); now it watches
+  `storage.session` and reconnects by itself if the port drops mid-processing.
+- If the offscreen document closed without the background knowing, the popup kept showing
+  “processing”: `get-state` now checks the state against a live document.
+- If the offscreen document did not answer the start, it stayed open; now it
+  is closed, and the popup gets an ordinary `{ ok: false, error }` response.
+- The popup notices that processing stopped (tab closed, page reloaded)
+  without being reopened.
 
-## Что должно получиться на этапе 2
+## What stage 2 should produce
 
-- Звук вкладки играет без заметных изменений (проход через граф с Gain = 1).
-- В popup под кнопкой два индикатора, «Вход» и «Выход»: RMS (полоса) и пик (метка), dBFS.
-- Пока Gain = 1, значения входа и выхода должны совпадать. Расхождение означает ошибку в графе.
-- При паузе видео индикаторы показывают «тишина».
+- The tab's audio plays without noticeable changes (passing through the graph with Gain = 1).
+- The popup shows two meters under the button, “Input” and “Output”: RMS (bar) and peak (mark), dBFS.
+- While Gain = 1, input and output values must match. A mismatch means a bug in the graph.
+- When the video is paused the meters show “silence”.
 
-## Что добавляет этап 7 (надёжность и проверка на длинных сессиях)
+## What stage 7 adds (reliability and long-session verification)
 
-**Ядро сессии** (`src/dsp/session-core.ts`). Вся логика, не зависящая от Web Audio (выравниватель,
-история, события, статистика), вынесена из `AudioEngine`, который теперь только держит `AudioContext`
-и граф узлов. Благодаря этому ядро можно гонять в Node на часах звука вместе с настоящим DSP.
+**Session core** (`src/dsp/session-core.ts`). All logic that does not depend on Web Audio (leveler,
+history, events, statistics) was moved out of `AudioEngine`, which now only holds the `AudioContext`
+and the node graph. Thanks to this the core can run in Node on hours of audio together with the real DSP.
 
-**Soak в Node** (`bench/`): `pipeline.ts` — настоящие анализаторы, компрессор и лимитер плюс ядро;
-`scenario.ts` — «жизнь плеера» (видео −42…−8 LUFS, фразы, паузы, крики, реклама без события, перемотки,
-остановка плеера, смены режима и bypass), детерминирован по seed; `soak.ts` проверяет инварианты:
-нет NaN, выход не выше потолка лимитера, усиление и подстройка в пределах режима, нет скачков усиления,
-кадры без пропусков, структуры и куча не растут, каждое «чистое» видео приходит к цели.
-Скорость ≈ 22× реального времени. Короткие версии входят в `npm test`.
+**Soak in Node** (`bench/`): `pipeline.ts` — the real analyzers, compressor and limiter plus the core;
+`scenario.ts` — “player life” (videos at −42…−8 LUFS, phrases, pauses, shouts, ads without an event, seeks,
+player stops, mode and bypass changes), deterministic for a given seed; `soak.ts` checks the invariants:
+no NaN, the output never above the limiter ceiling, gain and trim within the mode limits, no gain jumps,
+frames without gaps, structures and the heap do not grow, every “clean” video reaches the target.
+Speed ≈ 22× real time. Short versions are part of `npm test`.
 
-**Soak в браузере** (`npm run e2e:soak`): сценарий в реальном времени на настоящем `AudioEngine`,
-замеры кадров, кучи, хода аудиочасов; 25 циклов старт/стоп; гонка двух одновременных `start()`.
+**Soak in the browser** (`npm run e2e:soak`): a real-time scenario on the real `AudioEngine`,
+measuring frames, heap, the audio clock; 25 start/stop cycles; a race of two simultaneous `start()` calls.
 
-**Что изменилось по итогам:**
-- Guard стал отдельным быстро отпускаемым смещением (раньше секундный крик «душил» звук на 20–40 с).
-- Окно измерений ровно 100 мс (остаток кванта переносится), раньше было 101.3 мс.
-- `start()` / `stop()` в движке, offscreen и service worker идут по очереди (`shared/serial-queue.ts`).
-- Включение обработки посреди видео запускает fast-lock; подстройка не учится на разгоне усиления.
+**What changed as a result:**
+- The guard became a separate, quickly released offset (previously a one-second shout choked the sound for 20–40 s).
+- The measurement window is exactly 100 ms (the quantum remainder is carried over); it used to be 101.3 ms.
+- `start()` / `stop()` in the engine, the offscreen document and the service worker run in turn (`shared/serial-queue.ts`).
+- Turning processing on mid-video triggers fast-lock; the trim does not learn from the gain ramp-up.
 
-Измеренные цифры и ограничения — в разделе 17 README.
+The measured numbers and limitations are in section 17 of the README.
 
-## Что добавляет этап 6 (график, история, статистика, настройка цели)
+## What stage 6 adds (graph, history, statistics, target setting)
 
-**Целевая громкость: ползунок + поле.** Значение можно двигать ползунком или вводить / вставлять
-в поле (`−23`, `−23,5`, `-14 LUFS`), есть пресеты −14 / −16 / −20 / −23 и стрелки ↑↓ (Shift — 0.1).
-Те же настройки есть в popup и в боковой панели, изменения в одном видны в другом.
+**Target loudness: slider + field.** The value can be moved with the slider or typed / pasted
+into the field (`−23`, `−23,5`, `-14 LUFS`); there are presets −14 / −16 / −20 / −23 and ↑↓ arrows (Shift — 0.1).
+The same settings are in the popup and in the side panel; changes in one show up in the other.
 
-**Бегущий график** (кнопка «График ▸» в popup открывает боковую панель; мини-график — в самом popup):
-- серая линия — вход («без выравнивателя»), цветная — выход («с выравнивателем»), пунктир — цель;
-- нижняя полоса — применённое усиление в дБ;
-- маркеры: смена видео (треугольник и линия), перемотка (пунктир), guard (оранжевая засечка),
-  лимитер (красная засечка);
-- окна 1 / 5 / 30 минут; история (~30 мин, 10 Гц) хранится в offscreen и отдаётся при подключении.
+**Scrolling graph** (the “Graph ▸” button in the popup opens the side panel; a mini graph is in the popup itself):
+- grey line — input (“without the leveler”), coloured — output (“with the leveler”), dashed — target;
+- bottom strip — the applied gain in dB;
+- markers: video change (triangle and line), seek (dashed), guard (orange tick),
+  limiter (red tick);
+- windows of 1 / 5 / 30 minutes; the history (~30 min, 10 Hz) is kept in the offscreen document and sent on connect.
 
-**По видео** (боковая панель): интегральная громкость входа и выхода, усиление, LRA вход → выход.
-Главная цифра — **разброс громкости выхода между видео** рядом с разбросом входа.
+**Per video** (side panel): integrated input and output loudness, gain, LRA input → output.
+The key number is the **output loudness spread between videos** next to the input spread.
 
-**A/B.** «Bypass» + «Подгонять громкость при bypass» (по умолчанию включено): без компрессора, но с тем
-же уровнем программы. Во время bypass выравниватель продолжает работать «вхолостую», поэтому
-переключение мгновенное, а выученная компенсация сжатия не теряется.
+**A/B.** “Bypass” + “Match loudness in bypass” (on by default): no compressor, but the same
+program level. During bypass the leveler keeps running “idle”, so
+switching is instant and the learned compression compensation is kept.
 
-**Что изменилось по результатам браузерных тестов:**
-- Включение обработки посреди видео теперь запускает fast-lock (раньше выравнивание шло ~15–20 с).
-- Подстройка по уровню на выходе не учится, пока идёт разгон усиления; измеритель выхода сбрасывается
-  по окончании разгона. Раньше после каждого нового видео выход ≈ минуту был на ~1 LU громче цели.
+**What changed after the browser tests:**
+- Turning processing on mid-video now triggers fast-lock (previously leveling took ~15–20 s).
+- The output-based trim does not learn while the gain is ramping up; the output meter is reset
+  when the ramp-up ends. Previously, after every new video the output stayed ~1 LU above the target for about a minute.
 
-### Браузерные тесты (`npm run e2e`)
+### Browser tests (`npm run e2e`)
 
-Chromium через Playwright, без самого расширения (хватает `chrome.runtime.getURL`):
-- **controls** — ползунок, поле, вставка, границы, пресеты, стрелки, отсутствие дублей `onChange`;
-- **graph** — отрисовка на Canvas в светлой и тёмной темах (скриншоты в `e2e/.out/`);
-- **engine** — настоящий `AudioEngine` и настоящие AudioWorklet-процессоры на живом `MediaStream`:
-  частота кадров, анализатор, сходимость к цели, смена видео, оба вида bypass, смена цели,
-  история и статистика, потолок лимитера.
+Chromium via Playwright, without the extension itself (`chrome.runtime.getURL` is enough):
+- **controls** — slider, field, pasting, limits, presets, arrows, no duplicate `onChange` calls;
+- **graph** — Canvas rendering in the light and dark themes (screenshots in `e2e/.out/`);
+- **engine** — the real `AudioEngine` and the real AudioWorklet processors on a live `MediaStream`:
+  frame rate, analyzer, convergence to the target, video change, both kinds of bypass, target change,
+  history and statistics, limiter ceiling.
 
-## Что добавляет этап 5 (компрессор и лимитер)
+## What stage 5 adds (compressor and limiter)
 
-Страховочный `DynamicsCompressorNode` заменён настоящей цепочкой, обе ступени в AudioWorklet:
+The fallback `DynamicsCompressorNode` was replaced with a real chain, both stages in AudioWorklet:
 
 ```text
 Source -> [in meter] -> Gain -> Compressor -> Limiter -> [out meter] -> destination
 ```
 
-- **Компрессор** (`processing/compressor.ts`): feed-forward, soft knee, каналы связаны. Детектор по
-  K-взвешенной мощности (шкала LUFS), порог привязан к целевой громкости. Режимы: ratio 1.5 / 3 / 5.
-- **Лимитер** (`processing/limiter.ts`): lookahead 2 мс, true peak, потолок −1 / −6 / −3 dBTP.
-  Задержка звука ≈ 2.1 мс. Гарантия: на пике усиление не выше требуемого.
-- **True peak** (`analysis/true-peak-analyzer.ts`): 4× передискретизация, 12 отсчётов на фазу.
-  Занижение до ~0.2 дБ вблизи 0.4·fs (предел 4× сетки), завышения практически нет.
-- **Подстройка по уровню на выходе** (`trim` в Program Leveler): компенсирует потерю громкости
-  на сжатии. Петля медленная (≈ окно программной громкости), с защитой от «заводки» при упоре
-  в пределы усиления. На новом видео подстройка уполовинивается и быстро доучивается.
-- **Popup:** строки «Компрессор −x.x дБ · лимитер −x.x дБ» и TP (dBTP) у каждого индикатора.
-- **Bypass** отключает обе ступени (они плавно становятся прозрачными).
+- **Compressor** (`processing/compressor.ts`): feed-forward, soft knee, linked channels. The detector works on
+  K-weighted power (LUFS scale), the threshold is tied to the target loudness. Modes: ratio 1.5 / 3 / 5.
+- **Limiter** (`processing/limiter.ts`): 2 ms lookahead, true peak, ceiling −1 / −6 / −3 dBTP.
+  Audio delay ≈ 2.1 ms. Guarantee: at the peak the gain is never above the required one.
+- **True peak** (`analysis/true-peak-analyzer.ts`): 4× oversampling, 12 taps per phase.
+  Underestimates by up to ~0.2 dB near 0.4·fs (the 4× grid limit), practically never overestimates.
+- **Output-level trim** (`trim` in the Program Leveler): compensates the loudness lost
+  to compression. The loop is slow (≈ the program loudness window), with anti-windup when it hits
+  the gain limits. On a new video the trim is halved and quickly re-learned.
+- **Popup:** a “Compressor −x.x dB · limiter −x.x dB” line and TP (dBTP) on each meter.
+- **Bypass** turns both stages off (they smoothly become transparent).
 
-**Как проверить на слух:**
-1. Режим Night, цель −20 LUFS, видео с тихой речью и громкой музыкой или хлопками.
-   Громкие места должны стать заметно ближе к речи, но не исчезнуть (крик всё равно громче шёпота).
-2. На громких местах в popup растёт «Компрессор −x дБ»; «лимитер» должен срабатывать редко.
-3. TP на выходе не должен превышать потолок режима (−1 / −6 / −3 dBTP) более чем на 0.2–0.3 дБ.
-4. Переключение Normal → Night → Maximum даёт всё более сильное сжатие.
+**How to check by ear:**
+1. Night mode, target −20 LUFS, a video with quiet speech and loud music or claps.
+   Loud parts should come noticeably closer to the speech but not disappear (a shout is still louder than a whisper).
+2. On loud parts “Compressor −x dB” in the popup grows; the limiter should engage rarely.
+3. Output TP should not exceed the mode's ceiling (−1 / −6 / −3 dBTP) by more than 0.2–0.3 dB.
+4. Switching Normal → Night → Maximum gives progressively stronger compression.
 
-## Что добавлял этап 4 (Program Leveler)
+## What stage 4 added (Program Leveler)
 
-Теперь `Gain` меняется: тихие видео поднимаются, громкие гасятся к целевой громкости.
+Now `Gain` changes: quiet videos are lifted, loud ones are brought down to the target loudness.
 
-**Как проверить:**
-1. Пересобрать, нажать «Обновить» на карточке расширения и **перезагрузить вкладку YouTube**
-   (content script внедряется только при загрузке страницы).
-2. Включить расширение, выставить системную громкость как обычно, «Целевая громкость» оставить −20 LUFS.
-3. Открыть подряд тихое и громкое видео. Строка «Выход» должна держаться около цели (P ≈ −20),
-   а «Усиление» в popup — меняться (например, +9 дБ для тихого, −6 дБ для громкого).
-4. После смены видео статус «быстрый старт» держится ~5 с, затем «выравнивание».
-5. Чекбокс «Без выравнивания» плавно возвращает усиление к 0 дБ для сравнения на слух.
-   (Подгонки громкости при A/B пока нет, она появится вместе с графиком на этапе 6.)
+**How to check:**
+1. Rebuild, press “Reload” on the extension card and **reload the YouTube tab**
+   (the content script is injected only when the page loads).
+2. Turn the extension on, set the system volume as usual, leave “Target loudness” at −20 LUFS.
+3. Open a quiet and a loud video one after another. The “Output” line should stay near the target (P ≈ −20),
+   while “Gain” in the popup changes (e.g. +9 dB for the quiet one, −6 dB for the loud one).
+4. After a video change the “fast start” state lasts ~5 s, then “leveling”.
+5. The “Bypass (no leveling)” checkbox smoothly returns the gain to 0 dB for listening comparisons.
+   (Loudness matching for A/B came later, together with the graph in stage 6.)
 
-**Состояния выравнивателя в popup:**
-- *выравнивание*: обычное медленное слежение за громкостью программы;
-- *быстрый старт*: после смены видео, перемотки, смены цели или выхода из bypass;
-- *тишина — усиление заморожено*: пауза, тишина или шум ниже −50 LUFS, усиление не трогаем;
-- *защита от громкого звука*: выход резко превысил цель + запас (внезапная реклама);
-- *выключено (bypass)*.
+**Leveler states in the popup:**
+- *leveling*: normal slow tracking of the program loudness;
+- *fast start*: after a video change, a seek, a target change or leaving bypass;
+- *silence — gain frozen*: a pause, silence or noise below −50 LUFS, the gain is left alone;
+- *loud-sound guard*: the output suddenly exceeded the target + margin (a sudden ad);
+- *bypass*.
 
-**Режимы** (параметры в `src/dsp/modes/`): Normal, Night (быстрее гасит громкое, подъём до +15 дБ),
-Maximum (окно 10 с, подъём до +18 дБ). Это стартовые значения для подбора на слух.
+**Modes** (parameters in `src/dsp/modes/`): Normal, Night (tames loud sound faster, boost up to +15 dB),
+Maximum (10 s window, boost up to +18 dB). These are starting values to be tuned by ear.
 
-**Как это работает.** Усилением управляет громкость программы на ВХОДЕ (скользящее окно с гейтингом):
-`усиление = цель − громкость программы`, с постоянными времени в секундах. Контур feed-forward и не
-зависит от собственного выхода, поэтому не раскачивается. Отдельные фразы и крики на него почти
-не влияют, так что динамика внутри видео сохраняется.
+**How it works.** The gain is driven by the program loudness at the INPUT (a gated sliding window):
+`gain = target − program loudness`, with time constants of seconds. The loop is feed-forward and does not
+depend on its own output, so it cannot oscillate. Individual phrases and shouts barely
+affect it, so the dynamics within a video are preserved.
 
-Смена видео ловится content script'ом на youtube.com (`loadstart`, `emptied`, `seeked`,
-`yt-navigate-finish`); реклама тоже считается новым видео.
+Video changes are caught by the content script on youtube.com (`loadstart`, `emptied`, `seeked`,
+`yt-navigate-finish`); an ad also counts as a new video.
 
-## Что добавлял этап 3 (LUFS)
+## What stage 3 added (LUFS)
 
-В popup под каждым индикатором строка вида:
+Under each meter the popup shows a line like:
 `M −23.1 · S −24.0 · P −24.5 LUFS · LRA 6.2 LU`
 
-- **M** momentary (окно 0.4 с), **S** short-term (3 с).
-- **P** громкость программы: скользящее окно 20 с, двойной гейтинг (−70 LUFS и −10 LU).
-  Паузы и тихие места не тянут её вниз.
-- **LRA** диапазон громкости (EBU Tech 3342), появляется через ~8 с после старта.
-- Эталонная проверка: стереосинус 997 Гц на −23 dBFS должен давать −23.0 LUFS.
-- Пока Gain = 1, «Вход» и «Выход» должны показывать одинаковые значения.
+- **M** momentary (0.4 s window), **S** short-term (3 s).
+- **P** program loudness: a 20 s sliding window, double gating (−70 LUFS and −10 LU).
+  Pauses and quiet parts do not drag it down.
+- **LRA** loudness range (EBU Tech 3342), appears ~8 s after the start.
+- Reference check: a 997 Hz stereo sine at −23 dBFS must read −23.0 LUFS.
+- While Gain = 1, “Input” and “Output” must show the same values.
 
-K-weighting считается в worklet (`k-weighting.ts`), блоки по 100 мс уходят в offscreen,
-где `loudness-meter.ts` считает окна, гейтинг и LRA (10 Гц, вне аудиопотока).
+K-weighting is computed in the worklet (`k-weighting.ts`); 100 ms blocks go to the offscreen document,
+where `loudness-meter.ts` computes the windows, gating and LRA (10 Hz, off the audio thread).
 
-## Архитектура этапа 2
+## Stage 2 architecture
 
 ```text
 MediaStreamSource -> [analyzer in] -> Gain(1.0) -> [analyzer out] -> destination
                           |                             |
-                    RMS/Peak, 10 Гц              RMS/Peak, 10 Гц
+                    RMS/Peak, 10 Hz              RMS/Peak, 10 Hz
                           \_______ offscreen _______/
                                       | chrome.runtime port "meter"
                                       v
                                     popup
 ```
 
-- `src/engine/worklets/analyzer-processor.ts`: проходной AudioWorklet, собирается
-  отдельной точкой входа в `dist/analyzer-processor.js`.
-- `src/dsp/analysis/*`: чистые накопители RMS/Peak без аллокаций, их же использует worklet.
-- Измерения идут по long-lived порту popup <-> offscreen; service worker в этом не участвует.
+- `src/engine/worklets/analyzer-processor.ts`: a pass-through AudioWorklet, built
+  as a separate entry point (today it is part of `dist/audio-processors.js`).
+- `src/dsp/analysis/*`: pure allocation-free RMS/Peak accumulators, also used by the worklet.
+- Measurements travel over a long-lived popup <-> offscreen port; the service worker is not involved.
 
-Известное ограничение: одновременно обрабатывается одна вкладка.
+Known limitation: only one tab is processed at a time.

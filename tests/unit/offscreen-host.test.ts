@@ -8,7 +8,7 @@ import { FakePort, flush } from '../helpers/fake-chrome';
 class FakeTrack extends EventTarget {
   stopped = false;
   stop() {
-    this.stopped = true; // как в браузере: stop() не шлёт 'ended'
+    this.stopped = true; // as in the browser: stop() does not fire 'ended'
   }
   end() {
     this.dispatchEvent(new Event('ended'));
@@ -150,7 +150,7 @@ describe('OffscreenHost', () => {
     const t = setup();
     await t.host.handle(startMsg(1));
     await t.host.handle(startMsg(2));
-    t.streams[0]!.track.end(); // старый поток — уже не наш
+    t.streams[0]!.track.end(); // the old stream is no longer ours
     expect(t.ended).toEqual([]);
     t.streams[1]!.track.end();
     expect(t.ended).toEqual([2]);

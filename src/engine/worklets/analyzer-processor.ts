@@ -1,10 +1,10 @@
 /**
- * AudioWorklet: проходной узел-анализатор.
- * Копирует вход на выход без изменений и раз в окно (по умолчанию 100 мс)
- * отправляет в основной поток RMS, пик, true peak и K-взвешенную мощность окна.
- * Из K-мощности основной поток считает LUFS и LRA (loudness-meter.ts).
+ * AudioWorklet: pass-through analyzer node.
+ * Copies input to output unchanged and once per window (100 ms by default)
+ * posts RMS, peak, true peak and the window's K-weighted power to the main thread.
+ * From the K-power the main thread computes LUFS and LRA (loudness-meter.ts).
  *
- * Вся работа в process() — без аллокаций, кроме редкого postMessage.
+ * All work in process() is allocation-free, except for the occasional postMessage.
  */
 import { METER_INTERVAL_MS } from '../../dsp/audio-config';
 import { ANALYZER_PROCESSOR_NAME } from '../../shared/constants';
@@ -24,14 +24,14 @@ class AnalyzerProcessor extends AudioWorkletProcessor {
   constructor(options?: AudioWorkletNodeOptions) {
     super();
     const intervalMs: number = options?.processorOptions?.intervalMs ?? METER_INTERVAL_MS;
-    // Не чаще одного окна на render quantum (128 кадров).
+    // At most one window per render quantum (128 frames).
     this.windowFrames = Math.max(128, Math.round((sampleRate * intervalMs) / 1000));
   }
 
   override process(inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
     const input = inputs[0];
     const output = outputs[0];
-    if (!input || input.length === 0) return true; // источник ещё не подключён
+    if (!input || input.length === 0) return true; // source not connected yet
 
     if (output) {
       const channels = Math.min(input.length, output.length);
@@ -55,8 +55,8 @@ class AnalyzerProcessor extends AudioWorkletProcessor {
       this.rms.reset();
       this.peak.reset();
       this.truePeak.reset();
-      // Остаток переносим: квант (128) не делит окно (4800) нацело, и без этого окно
-      // выходило бы 101.3 мс вместо 100 мс.
+      // Carry the remainder over: the quantum (128) does not divide the window (4800) evenly, and without this the window
+      // would be 101.3 ms instead of 100 ms.
       this.frames -= this.windowFrames;
     }
     return true;

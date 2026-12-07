@@ -1,4 +1,4 @@
-/** Реализация зависимостей CaptureService на настоящем chrome.* API. */
+/** CaptureService dependencies implemented on the real chrome.* API. */
 import { OFFSCREEN_URL } from '../shared/constants';
 import type { OffscreenMessage, Result } from '../shared/messages';
 import { activeTabStore } from '../shared/storage';
@@ -18,7 +18,7 @@ export function chromeOffscreen(): OffscreenPort {
     exists,
     async ensure() {
       if (await exists()) return;
-      // Два вызова подряд не должны создать два документа.
+      // Two calls in a row must not create two documents.
       creating ??= chrome.offscreen
         .createDocument({
           url: OFFSCREEN_URL,

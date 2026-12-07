@@ -1,18 +1,18 @@
 /**
- * Внешний вид страниц: тема, размер текста, контраст, движение, палитра графика.
+ * Page appearance: theme, text size, contrast, motion, graph palette.
  *
- * Всё выражается атрибутами на <html>, а styles.css уже выбирает цвета и размеры:
+ * Everything is expressed as attributes on <html>, and styles.css picks colours and sizes:
  *   data-theme      system | light | dark      (color-scheme + light-dark())
  *   data-text-size  normal | large | larger    (--scale)
  *   data-contrast   normal | high
  *   data-motion     system | reduce | full
  *   data-palette    standard | cvd
- * До первой отрисовки атрибуты ставит theme-init.ts по зеркалу настроек в
- * localStorage, поэтому вспышки «не той» темы и размера нет.
+ * Before the first paint theme-init.ts sets the attributes from the settings mirror in
+ * localStorage, so there is no flash of the “wrong” theme or size.
  */
 import { PREFS_MIRROR_KEY, TEXT_SCALE, normalizePrefs, type ThemePref, type UiPrefs } from '../shared/prefs';
 
-/** Атрибуты <html>, от которых зависят цвета и размеры. */
+/** <html> attributes that colours and sizes depend on. */
 export const APPEARANCE_ATTRS = ['data-theme', 'data-text-size', 'data-contrast', 'data-motion', 'data-palette'] as const;
 
 export function applyAppearance(prefs: UiPrefs, doc: Document = document): void {
@@ -24,7 +24,7 @@ export function applyAppearance(prefs: UiPrefs, doc: Document = document): void 
   root.dataset.palette = prefs.palette;
 }
 
-/** Синхронно: настройки из зеркала (или значения по умолчанию). */
+/** Synchronous: settings from the mirror (or the defaults). */
 export function readPrefsMirror(storage: Pick<Storage, 'getItem'> | null = safeLocalStorage()): UiPrefs {
   try {
     const raw = storage?.getItem(PREFS_MIRROR_KEY);
@@ -38,7 +38,7 @@ export function writePrefsMirror(prefs: UiPrefs, storage: Pick<Storage, 'setItem
   try {
     storage?.setItem(PREFS_MIRROR_KEY, JSON.stringify(prefs));
   } catch {
-    // localStorage может быть недоступен — настройки просто применятся чуть позже
+    // localStorage may be unavailable — the settings will simply apply a bit later
   }
 }
 
@@ -50,12 +50,12 @@ function safeLocalStorage(): Storage | null {
   }
 }
 
-/** Итоговая схема с учётом системной темы. */
+/** Resulting colour scheme, taking the system theme into account. */
 export function effectiveScheme(theme: ThemePref, prefersDark: boolean): 'light' | 'dark' {
   return theme === 'system' ? (prefersDark ? 'dark' : 'light') : theme;
 }
 
-/** Уменьшать ли движение: явный выбор или системная настройка. */
+/** Whether to reduce motion: an explicit choice or the system setting. */
 export function prefersReducedMotion(doc: Document = document): boolean {
   const motion = doc.documentElement.dataset.motion;
   if (motion === 'reduce') return true;
@@ -63,7 +63,7 @@ export function prefersReducedMotion(doc: Document = document): boolean {
   return doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }
 
-/** Множитель размера текста для того, что рисуется не CSS (подписи графика). */
+/** Text size multiplier for things not drawn by CSS (graph labels). */
 export function textScale(doc: Document = document): number {
   const size = doc.documentElement.dataset.textSize;
   return size === 'large' || size === 'larger' ? TEXT_SCALE[size] : 1;
@@ -74,9 +74,9 @@ export function isHighContrast(doc: Document = document): boolean {
 }
 
 /**
- * Вызывает cb, когда меняется внешний вид: любой из APPEARANCE_ATTRS или системные
- * prefers-color-scheme / prefers-reduced-motion. Нужен canvas-графику, который не
- * перекрашивается сам.
+ * Calls cb when the appearance changes: any of APPEARANCE_ATTRS or the system
+ * prefers-color-scheme / prefers-reduced-motion. Needed by the canvas graph, which does not
+ * repaint itself.
  */
 export function onThemeChange(cb: () => void, doc: Document = document): () => void {
   const view = doc.defaultView;
@@ -93,9 +93,9 @@ export function onThemeChange(cb: () => void, doc: Document = document): () => v
 }
 
 /**
- * Значения CSS-переменных цвета, вычисленные браузером. getPropertyValue() вернул бы
- * исходный текст «light-dark(…, …)», который canvas не понимает, поэтому цвет
- * читается через скрытый элемент-пробник.
+ * Values of CSS colour variables as computed by the browser. getPropertyValue() would return
+ * the raw text “light-dark(…, …)”, which canvas does not understand, so the colour
+ * is read through a hidden probe element.
  */
 export function resolveColors<K extends string>(host: Element, vars: Record<K, string>): Record<K, string> {
   const doc = host.ownerDocument;

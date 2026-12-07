@@ -1,11 +1,11 @@
 /**
- * Офлайн-конвейер: тот же DSP и то же ядро сессии, что в расширении, но без Web Audio.
+ * Offline pipeline: the same DSP and the same session core as in the extension, but without Web Audio.
  *
- *   вход -> [анализатор] -> усиление (сглаженное) -> компрессор -> лимитер -> [анализатор] -> выход
- *                 \__ сырые измерения раз в 100 мс -> SessionCore -> усиление / история / статистика
+ *   input -> [analyzer] -> gain (smoothed) -> compressor -> limiter -> [analyzer] -> output
+ *                 \__ raw measurements every 100 ms -> SessionCore -> gain / history / statistics
  *
- * Отличие от браузера одно: сглаживание усиления (setTargetAtTime, τ = 0.1 с) здесь
- * считается по формуле. Всё остальное — настоящие классы из src/.
+ * There is one difference from the browser: gain smoothing (setTargetAtTime, τ = 0.1 s) is
+ * computed by formula here. Everything else is the real classes from src/.
  */
 import { PeakAccumulator } from '../src/dsp/analysis/peak-analyzer';
 import { RmsAccumulator } from '../src/dsp/analysis/rms-analyzer';
@@ -65,7 +65,7 @@ export class OfflinePipeline {
   private readonly compressed = [new Float32Array(QUANTUM), new Float32Array(QUANTUM)];
   readonly output = [new Float32Array(QUANTUM), new Float32Array(QUANTUM)];
 
-  /** Кадры, выданные ядром (раз в 100 мс). */
+  /** Frames produced by the core (every 100 ms). */
   onFrame: (frame: MeterSnapshot) => void = () => undefined;
 
   constructor(settings: Settings, readonly sampleRate = 48000) {
@@ -91,11 +91,11 @@ export class OfflinePipeline {
     this.core.notifyMedia(event);
   }
 
-  /** Обработать один квант (128 отсчётов, стерео). Результат — в `this.output`. */
+  /** Process one quantum (128 samples, stereo). The result goes to `this.output`. */
   processQuantum(input: readonly Float32Array[]): void {
     this.inAnalyzer.push(input);
 
-    // Усиление со сглаживанием (как setTargetAtTime в Web Audio).
+    // Smoothed gain (like setTargetAtTime in Web Audio).
     const target = 10 ** (this.targetGainDb / 20);
     for (let i = 0; i < QUANTUM; i++) {
       this.gainLin += this.gainCoef * (target - this.gainLin);

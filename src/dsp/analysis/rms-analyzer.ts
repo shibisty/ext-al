@@ -1,8 +1,8 @@
 import { powerToDb } from './db';
 
 /**
- * Накопитель RMS за окно. Мощность усредняется по всем каналам и сэмплам.
- * Не аллоцирует память в push(): вызывается из аудиопотока.
+ * Accumulator of RMS over a window. Power is averaged over all channels and samples.
+ * Does not allocate in push(): it is called from the audio thread.
  */
 export class RmsAccumulator {
   private sumSquares = 0;

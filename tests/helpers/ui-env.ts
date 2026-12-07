@@ -1,7 +1,7 @@
 /**
- * Окружение для тестов страниц интерфейса в jsdom: настоящая разметка страницы,
- * подделка chrome.* и настоящий CaptureService в роли фона (его состояние живёт
- * в поддельном storage.session — как в расширении), offscreen — подделка порта.
+ * Environment for interface page tests in jsdom: the real page markup,
+ * a fake chrome.* and the real CaptureService acting as the background (its state lives
+ * in a fake storage.session — as in the extension); the offscreen side is a fake port.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,15 +27,15 @@ export function loadPage(page: 'popup' | 'sidepanel' | 'welcome', search = ''): 
 
 export interface UiEnv {
   chrome: FakeChrome;
-  /** Серверные стороны портов, открытых страницей (как их видит offscreen). */
+  /** Server ends of the ports opened by the page (as the offscreen document sees them). */
   servers: FakePort[];
   offscreenStarts: unknown[];
-  /** Сделать вид, что offscreen document не создаётся (ошибка старта). */
+  /** Pretend the offscreen document fails to start (start error). */
   failStart: (error: string | null) => void;
 }
 
 export function setupUiEnv(options: { activeTabId?: number | null; uiLanguage?: string } = {}): UiEnv {
-  // jsdom не рисует canvas: график просто ничего не делает
+  // jsdom does not draw canvas: the graph simply does nothing
   HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext;
   localStorage.clear();
   setLocale('en');

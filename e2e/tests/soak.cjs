@@ -1,12 +1,12 @@
 /**
- * Soak в реальном времени (опционально, ≈ 3 минуты): node e2e/run.cjs soak
- *   E2E_SOAK_S=300 node e2e/run.cjs soak   # дольше
+ * Real-time soak (optional, ≈ 3 minutes): node e2e/run.cjs soak
+ *   E2E_SOAK_S=300 node e2e/run.cjs soak   # longer
  *
- * 1) Сценарий «жизни плеера» на настоящем AudioEngine: смены видео, остановка плеера,
- *    перемотка, смена режима, bypass. Замеры: загрузка аудиопотока (AudioContext.renderCapacity),
- *    частота кадров, пропуски, куча JS, точность выравнивания.
- * 2) 25 циклов старт/стоп: утечки кучи, контекст закрывается, кадры идут после каждого старта.
- * 3) Гонка: два одновременных start() не должны оставлять «лишний» контекст.
+ * 1) “Player life” scenario on the real AudioEngine: video changes, player stops,
+ *    seeks, mode changes, bypass. Measures: audio thread load (AudioContext.renderCapacity),
+ *    frame rate, gaps, JS heap, leveling accuracy.
+ * 2) 25 start/stop cycles: heap leaks, the context closes, frames come after every start.
+ * 3) Race: two simultaneous start() calls must not leave an extra context.
  */
 const SOAK_S = Number(process.env.E2E_SOAK_S || 100);
 let failed = 0, passed = 0;
@@ -33,7 +33,7 @@ module.exports = async function run({ browser, baseUrl }) {
     const gain = ctx.createGain(); gain.gain.value = 10 ** (-30 / 20);
     const dest = ctx.createMediaStreamDestination();
     osc.connect(gain).connect(dest); osc.start();
-    // Потребитель не копит кадры (иначе рост кучи будет виной самого теста).
+    // The consumer does not keep frames (otherwise heap growth would be the test's own fault).
     const m = { frames: 0, lastTick: -1, gaps: 0, last: null, maxTp: -100, perTen: [] };
     Object.assign(window, { __src: { ctx, gain, dest }, __m: m, __engine: new window.__AudioEngine() });
     window.__onFrame = (f) => {
@@ -46,10 +46,10 @@ module.exports = async function run({ browser, baseUrl }) {
   });
   const base = { mode: 'normal', targetLufs: -20, bypass: false, bypassMatch: true };
 
-  // ===== 1. длинный сценарий =====
+  // ===== 1. long scenario =====
   await page.evaluate((s) => window.__engine.start(window.__src.dest.stream, window.__onFrame, s), base);
 
-  // Загрузка аудиопотока: AudioContext.renderCapacity (Chrome 114+), если есть.
+  // Audio thread load: AudioContext.renderCapacity (Chrome 114+), if available.
   const hasCapacity = await page.evaluate(() => {
     const ctx = window.__engine.context;
     if (!ctx || !('renderCapacity' in ctx)) return false;
@@ -94,12 +94,12 @@ module.exports = async function run({ browser, baseUrl }) {
   const cap = hasCapacity ? await page.evaluate(() => ({ ...window.__cap })) : null;
   const drift = await page.evaluate((t0) => ({ audio: window.__engine.context.currentTime - t0.ctx, wall: (performance.now() - t0.wall) / 1000 }), ctxT0);
 
-  console.log(`  [soak] ${SOAK_S} с в реальном времени, кадров ${m.frames}, пропусков ${m.gaps}`);
-  console.log(`  [soak] куча JS, МБ: ${heaps.join(' → ')}`);
-  if (cap) console.log(`  [soak] загрузка аудиопотока: средняя ${(cap.avg / cap.n * 100).toFixed(2)}%, пик ${(cap.peak * 100).toFixed(1)}%, underrun ${(cap.underrun * 100).toFixed(2)}%`);
-  else console.log('  [soak] renderCapacity недоступен в этом Chromium; сверяем ход аудиочасов');
-  console.log(`  [soak] аудиочасы ${drift.audio.toFixed(2)} с за ${drift.wall.toFixed(2)} с реального времени`);
-  for (const c of checks) console.log(`  [soak] видео ${c.i} (${c.lvl} LUFS, ${c.note}): выход ${c.out.toFixed(1)} LUFS, состояние ${c.state}`);
+  console.log(`  [soak] ${SOAK_S} s in real time, frames ${m.frames}, gaps ${m.gaps}`);
+  console.log(`  [soak] JS heap, MB: ${heaps.join(' → ')}`);
+  if (cap) console.log(`  [soak] audio thread load: mean ${(cap.avg / cap.n * 100).toFixed(2)}%, peak ${(cap.peak * 100).toFixed(1)}%, underrun ${(cap.underrun * 100).toFixed(2)}%`);
+  else console.log('  [soak] renderCapacity is not available in this Chromium; checking the audio clock instead');
+  console.log(`  [soak] audio clock ${drift.audio.toFixed(2)} s over ${drift.wall.toFixed(2)} s of real time`);
+  for (const c of checks) console.log(`  [soak] video ${c.i} (${c.lvl} LUFS, ${c.note}): output ${c.out.toFixed(1)} LUFS, state ${c.state}`);
 
   const expectedFrames = SOAK_S * 10;
   check('S1 frame cadence ≈ 10 Hz over the whole run', m.frames > expectedFrames * 0.95 && m.frames < expectedFrames * 1.1 + 40, `${m.frames} vs ~${expectedFrames}`);
@@ -113,14 +113,14 @@ module.exports = async function run({ browser, baseUrl }) {
     const warm = heaps[1];
     check('S1 JS heap is flat after warm-up (< 6 MB growth)', heaps[heaps.length - 1] - warm < 6, JSON.stringify(heaps));
   }
-  // Точность: простые видео (без пауз/перемоток/смен режима/bypass) приходят к цели.
+  // Accuracy: simple videos (no pauses/seeks/mode changes/bypass) reach the target.
   for (const c of checks.filter((x) => x.note === 'video')) {
     check(`S1 video ${c.i} (${c.lvl} LUFS) leveled to −20 ±2`, Math.abs(c.out - -20) <= 2, `${c.out}`);
   }
   check('S1 true peak never above the loudest ceiling (−1 dBTP + 0.3)', m.maxTp < -0.7, String(m.maxTp));
   await page.evaluate(() => window.__engine.stop());
 
-  // ===== 2. циклы старт/стоп =====
+  // ===== 2. start/stop cycles =====
   const heapBefore = await heapMb();
   let cycleFramesOk = 0, contextsClosed = 0;
   for (let c = 0; c < 25; c++) {
@@ -138,12 +138,12 @@ module.exports = async function run({ browser, baseUrl }) {
     await page.evaluate(() => { window.__m.lastTick = -1; });
   }
   const heapAfter = await heapMb();
-  console.log(`  [cycles] 25 циклов старт/стоп; куча ${heapBefore} → ${heapAfter} МБ`);
+  console.log(`  [cycles] 25 start/stop cycles; heap ${heapBefore} → ${heapAfter} MB`);
   check('S2 frames flow after every start', cycleFramesOk === 25, `${cycleFramesOk}/25`);
   check('S2 AudioContext is closed after every stop', contextsClosed === 25, `${contextsClosed}/25`);
   check('S2 no heap leak over 25 cycles (< 8 MB)', heapAfter - heapBefore < 8, `${heapBefore} → ${heapAfter}`);
 
-  // ===== 3. гонка двух одновременных start() =====
+  // ===== 3. race of two simultaneous start() calls =====
   const race = await page.evaluate(async (s) => {
     window.__m.frames = 0; window.__m.gaps = 0; window.__m.lastTick = -1;
     let threw = null;
@@ -158,7 +158,7 @@ module.exports = async function run({ browser, baseUrl }) {
     await window.__engine.stop();
     return { threw, frames, gaps };
   }, base);
-  console.log(`  [race] два одновременных start(): кадров за 3 с ${race.frames} (ожидаем ~30), пропусков/дублей ${race.gaps}`);
+  console.log(`  [race] two simultaneous start() calls: frames in 3 s ${race.frames} (expect ~30), gaps/duplicates ${race.gaps}`);
   check('S3 concurrent starts do not throw', race.threw === null, race.threw);
   check('S3 only ONE pipeline feeds frames (≈10 Hz, not doubled)', race.frames >= 24 && race.frames <= 36, `${race.frames}`);
   check('S3 tick sequence is clean (no duplicates)', race.gaps === 0, String(race.gaps));

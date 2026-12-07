@@ -1,8 +1,8 @@
 import { BASE_TUNING, type ModeConfig } from './mode-config';
 
 /**
- * Стандартное выравнивание: плавно, динамика внутри видео сохраняется.
- * Замер на синтетике: ≈ 75–80% исходного LRA.
+ * Standard leveling: smooth, the dynamics within a video are preserved.
+ * Measured on synthetic audio: ≈ 75–80% of the original LRA.
  */
 export const NORMAL_MODE: ModeConfig = {
   id: 'normal',

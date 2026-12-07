@@ -1,7 +1,7 @@
 /**
- * Текстовые и полосовые индикаторы: строки состояния выравнивателя, полосы
- * «Вход / Выход» popup, таблица по видео side panel. Только отрисовка: данные
- * приходят из MeterClient, тексты — из i18n.
+ * Text and bar readouts: leveler status lines, the popup's “Input / Output”
+ * bars, the side panel's per-video table. Rendering only: data comes
+ * from MeterClient, texts from i18n.
  */
 import { t } from '../shared/i18n';
 import type { MeterFrameMsg } from '../shared/messages';
@@ -21,7 +21,7 @@ import {
 
 const MIN_DB = -60;
 
-/** Положение уровня на шкале −60…0 dBFS, %. */
+/** Position of a level on the −60…0 dBFS scale, %. */
 export function meterPercent(db: number): number {
   return Math.max(0, Math.min(100, ((db - MIN_DB) / -MIN_DB) * 100));
 }
@@ -79,7 +79,7 @@ function videoRow(v: VideoStats): HTMLTableRowElement {
   return tr;
 }
 
-/** Таблица по видео, новые сверху. */
+/** Per-video table, newest first. */
 export function renderVideos(box: HTMLElement, stats: SessionStatsSnapshot | null): void {
   if (!stats || stats.videos.length === 0) {
     box.replaceChildren(el('p', 'empty', t('panel.noData')));

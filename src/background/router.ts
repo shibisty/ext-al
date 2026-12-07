@@ -1,4 +1,4 @@
-/** Сообщение для service worker -> метод CaptureService. */
+/** Service worker message -> CaptureService method. */
 import type { BackgroundMessage, Result, StateResponse } from '../shared/messages';
 import type { CaptureService } from './capture-service';
 

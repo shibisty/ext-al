@@ -1,28 +1,28 @@
-/** Сырое измерение из worklet за одно окно (100 мс). */
+/** Raw measurement from the worklet for one window (100 ms). */
 export interface RawMeterReading {
-  /** Среднеквадратичный уровень, dBFS (мощность усреднена по каналам). */
+  /** RMS level, dBFS (power averaged across channels). */
   rmsDb: number;
-  /** Сэмпловый пик за окно, dBFS. */
+  /** Sample peak over the window, dBFS. */
   peakDb: number;
-  /** Оценка true peak (4× oversampling) за окно, dBTP. */
+  /** True-peak estimate (4× oversampling) over the window, dBTP. */
   truePeakDb: number;
-  /** Мощность после K-weighting: Σ по каналам (вес × среднеквадрат). Линейная. */
+  /** Power after K-weighting: Σ over channels (weight × mean square). Linear. */
   kPower: number;
 }
 
-/** Громкость по ITU-R BS.1770 / EBU R128. Значения в LUFS (LU для LRA). */
+/** Loudness per ITU-R BS.1770 / EBU R128. Values in LUFS (LU for LRA). */
 export interface LoudnessReading {
-  /** Окно 400 мс. */
+  /** 400 ms window. */
   momentaryLufs: number;
-  /** Окно 3 с. */
+  /** 3 s window. */
   shortTermLufs: number;
-  /** Громкость программы: скользящее окно с гейтингом (по режиму 10–30 с). */
+  /** Program loudness: gated sliding window (10–30 s depending on the mode). */
   programLufs: number;
-  /** Диапазон громкости (EBU Tech 3342); null, пока данных недостаточно. */
+  /** Loudness range (EBU Tech 3342); null while there is not enough data. */
   lraLu: number | null;
 }
 
-/** Полное измерение в одной точке графа. */
+/** Full measurement at one point of the graph. */
 export interface MeterReading {
   rmsDb: number;
   peakDb: number;
@@ -30,20 +30,20 @@ export interface MeterReading {
   loudness: LoudnessReading;
 }
 
-// ---------- режимы и настройки ----------
+// ---------- modes and settings ----------
 
 export type ModeId = 'normal' | 'night' | 'maximum';
 
-/** Настройки пользователя. Громкость на выходе не регулируется: только цель. */
+/** User settings. Output volume is not adjusted: only the target. */
 export interface Settings {
   mode: ModeId;
-  /** Целевая громкость программы, LUFS (калибровка под обычную системную громкость). */
+  /** Target program loudness, LUFS (calibrated to your usual system volume). */
   targetLufs: number;
-  /** Временно отключить обработку (для сравнения на слух). */
+  /** Temporarily disable processing (for listening comparisons). */
   bypass: boolean;
   /**
-   * Подгонять громкость при bypass: звук без компрессора, но с тем же уровнем программы,
-   * что и в обработанном варианте (честный A/B). false — звук «как есть», усиление 0 дБ.
+   * Match loudness in bypass: audio without the compressor but at the same program level
+   * as the processed version (a fair A/B). false — audio “as is”, 0 dB gain.
    */
   bypassMatch: boolean;
 }
@@ -53,58 +53,58 @@ export interface Settings {
 export type LevelerState = 'tracking' | 'fast-lock' | 'frozen' | 'guard' | 'bypass' | 'bypass-matched';
 
 export interface LevelerStatus {
-  /** Применяемое усиление, дБ. */
+  /** Applied gain, dB. */
   gainDb: number;
   state: LevelerState;
 }
 
-/** Событие смены медиа, пойманное на странице. */
+/** Media change event caught on the page. */
 export type MediaEventKind = 'new-media' | 'seek';
 
-/** Работа компрессора и лимитера за последнее окно. Значения ≥ 0, дБ снижения. */
+/** Compressor and limiter activity over the last window. Values ≥ 0, dB of reduction. */
 export interface DynamicsStatus {
   compressorGrDb: number;
   limiterGrDb: number;
 }
 
-// ---------- график и статистика ----------
+// ---------- graph and statistics ----------
 
 export type ChartEventKind = 'new-media' | 'seek' | 'limiter' | 'guard';
 
-/** Событие для маркеров на графике. `tick` — номер 100-мс отсчёта сессии. */
+/** Event for graph markers. `tick` is the session's 100 ms sample index. */
 export interface ChartEvent {
   tick: number;
   kind: ChartEventKind;
 }
 
-/** Итоги по одному видео (сегмент между событиями new-media). Громкость в LUFS. */
+/** Totals for one video (segment between new-media events). Loudness in LUFS. */
 export interface VideoStats {
   index: number;
   startTick: number;
   durationS: number;
-  /** true — видео идёт сейчас. */
+  /** true — the video is playing now. */
   live: boolean;
-  /** Интегральная громкость с гейтингом по BS.1770. null — нет данных. */
+  /** Integrated gated loudness per BS.1770. null — no data. */
   inputLufs: number | null;
   outputLufs: number | null;
   inputLra: number | null;
   outputLra: number | null;
-  /** Среднее усиление на звучащих участках, дБ. */
+  /** Mean gain over audible stretches, dB. */
   meanGainDb: number | null;
-  /** Максимальный true peak на выходе, dBTP. */
+  /** Maximum true peak at the output, dBTP. */
   peakTpDb: number;
 }
 
 export interface SessionStatsSnapshot {
   videos: VideoStats[];
-  /** Разброс (макс − мин) интегральной громкости между видео ≥ 10 с, LU. null — видео меньше двух. */
+  /** Spread (max − min) of integrated loudness between videos ≥ 10 s, LU. null — fewer than two videos. */
   inputSpreadLu: number | null;
   outputSpreadLu: number | null;
 }
 
-/** История для графика в «колоночном» виде (oldest → newest). */
+/** Graph history in columnar form (oldest → newest). */
 export interface HistorySnapshot {
-  /** Номер отсчёта, следующего за последним в массивах. */
+  /** Index of the sample following the last one in the arrays. */
   endTick: number;
   length: number;
   inShortLufs: Float32Array;
@@ -116,17 +116,17 @@ export interface HistorySnapshot {
   state: Uint8Array;
 }
 
-/** Пара измерений «до / после», состояние выравнивателя и динамической обработки. */
+/** A before / after measurement pair, leveler state and dynamics processing. */
 export interface MeterSnapshot {
   input: MeterReading;
   output: MeterReading;
   leveler: LevelerStatus;
   dynamics: DynamicsStatus;
-  /** Номер 100-мс отсчёта с начала сессии. */
+  /** Index of the 100 ms sample since the session start. */
   tick: number;
   targetLufs: number;
-  /** События, возникшие с прошлого кадра (обычно пусто). */
+  /** Events since the previous frame (usually empty). */
   events: ChartEvent[];
-  /** Статистика по видео: обновляется раз в секунду, в остальных кадрах null. */
+  /** Per-video statistics: updated once a second, null in the other frames. */
   stats: SessionStatsSnapshot | null;
 }

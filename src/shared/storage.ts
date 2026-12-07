@@ -1,12 +1,12 @@
 /**
- * Типизированные значения в chrome.storage: загрузка с нормализацией, запись и
- * подписка на изменения (в том числе из другой страницы расширения).
+ * Typed values in chrome.storage: loading with normalisation, saving and
+ * subscribing to changes (including from another extension page).
  */
 import { normalizeOnboarding, normalizePrefs, type OnboardingState, type UiPrefs } from './prefs';
 import { normalizeSettings } from './settings';
 import type { Settings } from './types';
 
-/** Нужное подмножество chrome.storage.StorageArea (в тестах — подделка). */
+/** The subset of chrome.storage.StorageArea that is needed (a fake in tests). */
 export interface StorageAreaLike {
   get(key: string): Promise<Record<string, unknown>>;
   set(items: Record<string, unknown>): Promise<void>;
@@ -33,7 +33,7 @@ export class StoredValue<T> {
     return value === null || value === undefined ? this.area.remove(this.key) : this.area.set({ [this.key]: value });
   }
 
-  /** Вызывает cb при каждом изменении значения. Возвращает функцию отписки. */
+  /** Calls cb on every change of the value. Returns an unsubscribe function. */
   watch(cb: (value: T) => void): () => void {
     const listener = (changes: Record<string, { newValue?: unknown }>) => {
       const change = changes[this.key];
@@ -54,23 +54,23 @@ export const ACTIVE_TAB_KEY = 'activeTabId';
 const local = () => chrome.storage.local as unknown as StorageAreaLike;
 const session = () => chrome.storage.session as unknown as StorageAreaLike;
 
-/** Настройки звука: popup и боковая панель (у offscreen нет доступа к storage). */
+/** Audio settings: popup and side panel (the offscreen document has no storage access). */
 export const settingsStore = (area: StorageAreaLike = local()) => new StoredValue<Settings>(area, SETTINGS_KEY, normalizeSettings);
-/** Тема и язык интерфейса. */
+/** Interface theme and language. */
 export const prefsStore = (area: StorageAreaLike = local()) => new StoredValue<UiPrefs>(area, PREFS_KEY, normalizePrefs);
 /**
- * Вкладка, звук которой сейчас обрабатывается (null — обработка выключена).
- * Пишет только service worker; storage.session переживает его перезапуск, а UI
- * подписывается на изменения вместо опроса.
+ * The tab whose audio is being processed now (null — processing is off).
+ * Only the service worker writes it; storage.session survives its restarts, and the UI
+ * subscribes to changes instead of polling.
  */
 export const activeTabStore = (area: StorageAreaLike = session()) => new StoredValue<number | null>(area, ACTIVE_TAB_KEY, asTabId);
-/** Пройдены ли мастер первого запуска и тур. */
+/** Whether the first-run wizard and the tour have been completed. */
 export const onboardingStore = (area: StorageAreaLike = local()) =>
   new StoredValue<OnboardingState>(area, ONBOARDING_KEY, normalizeOnboarding);
 
 /**
- * Хранилище в памяти: демо-режим тура меняет настройки звука, не трогая настоящие.
- * Подписчики уведомляются асинхронно, как в chrome.storage.
+ * In-memory storage: the tour's demo mode changes audio settings without touching the real ones.
+ * Subscribers are notified asynchronously, as in chrome.storage.
  */
 export class MemoryStorageArea implements StorageAreaLike {
   private readonly data = new Map<string, unknown>();

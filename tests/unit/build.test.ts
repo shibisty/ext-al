@@ -26,7 +26,7 @@ describe('extension build', () => {
     expect(manifest.default_locale).toBe('en');
     for (const f of manifestFiles(manifest)) expect(fs.existsSync(path.join(outDir, f)), f).toBe(true);
     expect(makeManifest(root).version).toBe(pkg.version);
-    // страница приветствия — она же страница настроек расширения
+    // the welcome page is also the extension's options page
     expect(manifest.options_ui).toEqual({ page: 'welcome/index.html', open_in_tab: true });
   });
 

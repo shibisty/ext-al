@@ -1,5 +1,5 @@
-// Минимальные объявления глобалов AudioWorkletGlobalScope:
-// в lib.dom их нет, а нужны только для компиляции файлов в worklets/.
+// Minimal declarations of AudioWorkletGlobalScope globals:
+// lib.dom does not have them, and they are only needed to compile the files in worklets/.
 declare class AudioWorkletProcessor {
   readonly port: MessagePort;
   constructor(options?: AudioWorkletNodeOptions);

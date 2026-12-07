@@ -2,10 +2,10 @@ import type { LevelerTuning } from '../processing/program-leveler';
 import type { ModeId } from '../../shared/types';
 
 /**
- * Компрессор. Порог задаётся относительно ЦЕЛЕВОЙ громкости:
- * threshold = targetLufs + thresholdOffsetLu. Порог на уровне цели или выше
- * сжимает только громкие выбросы над средним; ниже цели компрессор давит почти
- * всё, и уровень на выходе перестаёт сходиться (см. замеры в README).
+ * Compressor. The threshold is set relative to the TARGET loudness:
+ * threshold = targetLufs + thresholdOffsetLu. A threshold at or above the target
+ * only compresses loud excursions above the average; below the target the compressor squashes almost
+ * everything and the output level stops converging (see the measurements in README).
  */
 export interface CompressorTuning {
   thresholdOffsetLu: number;
@@ -16,7 +16,7 @@ export interface CompressorTuning {
 }
 
 export interface LimiterTuning {
-  /** Потолок true peak, dBTP. */
+  /** True-peak ceiling, dBTP. */
   ceilingDb: number;
   releaseS: number;
 }
@@ -24,14 +24,14 @@ export interface LimiterTuning {
 export interface ModeConfig {
   id: ModeId;
   label: string;
-  /** Окно громкости программы, с. */
+  /** Program loudness window, s. */
   programWindowS: number;
   leveler: LevelerTuning;
   compressor: CompressorTuning;
   limiter: LimiterTuning;
 }
 
-/** Общие параметры; режимы переопределяют то, что у них отличается. */
+/** Shared parameters; modes override what differs. */
 export const BASE_TUNING: LevelerTuning = {
   tauUpS: 15,
   tauDownS: 3,

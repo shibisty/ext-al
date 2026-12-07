@@ -1,4 +1,4 @@
-/** Offscreen document: подписки chrome.* поверх OffscreenHost. */
+/** Offscreen document: chrome.* subscriptions on top of OffscreenHost. */
 import { AudioEngine } from '../engine/audio-engine';
 import { captureTabStream } from '../engine/capture';
 import { METER_PORT_NAME } from '../shared/constants';
@@ -16,7 +16,7 @@ const host = createOffscreenHost({
 
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== METER_PORT_NAME) return;
-  port.onDisconnect.addListener(() => void chrome.runtime.lastError); // подавить предупреждение
+  port.onDisconnect.addListener(() => void chrome.runtime.lastError); // suppress the warning
   host.attachPort(port);
 });
 

@@ -5,11 +5,11 @@ import { extensionPlugin } from './build/extension-plugin.ts';
 const r = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 /**
- * Одна команда `vite build` собирает всё расширение в dist/:
- *  - страницы (popup, side panel, offscreen) и service worker — основная сборка ниже;
- *  - AudioWorklet-модуль, content script и theme-init — отдельные самодостаточные файлы,
- *    их дособирает extensionPlugin (там же манифест и проверка полноты dist).
- * Корень — src/, поэтому пути в dist короткие: popup/index.html, sidepanel/index.html.
+ * A single `vite build` command builds the whole extension into dist/:
+ *  - pages (popup, side panel, offscreen, welcome) and the service worker — the main build below;
+ *  - the AudioWorklet module, the content script and theme-init — separate self-contained files,
+ *    built by extensionPlugin (which also emits the manifest and checks that dist is complete).
+ * The root is src/, so paths in dist are short: popup/index.html, sidepanel/index.html.
  */
 export default defineConfig(({ mode }) => ({
   root: r('src'),
@@ -30,7 +30,7 @@ export default defineConfig(({ mode }) => ({
         welcome: r('src/welcome/index.html'),
       },
       output: {
-        // service worker должен лежать по фиксированному пути (dist/service-worker.js)
+        // the service worker must live at a fixed path (dist/service-worker.js)
         entryFileNames: '[name].js',
         chunkFileNames: 'chunks/[name]-[hash].js',
         assetFileNames: 'assets/[name]-[hash][extname]',

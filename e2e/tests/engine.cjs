@@ -10,7 +10,7 @@ module.exports = async function run({ browser, baseUrl }) {
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(`${baseUrl}/engine.html`);
 
-  // Источник: стерео-синус 997 Гц, уровень задаётся gain-узлом; поток — настоящий MediaStream.
+  // Source: a 997 Hz stereo sine, level set by a gain node; the stream is a real MediaStream.
   await page.evaluate(async () => {
     const ctx = new AudioContext(); await ctx.resume();
     const osc = ctx.createOscillator(); osc.frequency.value = 997;
@@ -28,7 +28,7 @@ module.exports = async function run({ browser, baseUrl }) {
 
   const base = { mode: 'normal', targetLufs: -20, bypass: false, bypassMatch: true };
 
-  // ===== A. старт: реальные worklet-процессоры, выравнивание тихого сигнала =====
+  // ===== A. start: real worklet processors, leveling a quiet signal =====
   await start(base);
   await wait(12000);
   const framesA = await page.evaluate(() => window.__frames.map(f => ({ tick: f.tick })));
@@ -48,7 +48,7 @@ module.exports = async function run({ browser, baseUrl }) {
   check('A output true peak stays under the −1 dBTP ceiling', f.output.truePeakDb < -1, String(f.output.truePeakDb));
   check('A targetLufs reported', f.targetLufs === -20);
 
-  // ===== B. смена видео =====
+  // ===== B. video change =====
   await page.evaluate(() => window.__engine.notifyMedia('new-media'));
   await wait(1500);
   const afterB = await page.evaluate(() => {
@@ -63,7 +63,7 @@ module.exports = async function run({ browser, baseUrl }) {
   f = await last();
   near('B output back at target within 7 s', f.output.loudness.shortTermLufs, -20, 1.5);
 
-  // ===== C. bypass: как есть и с подгонкой громкости =====
+  // ===== C. bypass: as is and loudness-matched =====
   await page.evaluate((b) => window.__engine.setSettings({ ...b, bypass: true, bypassMatch: false }), base);
   await wait(3500);
   f = await last();
@@ -84,14 +84,14 @@ module.exports = async function run({ browser, baseUrl }) {
   check('C back to processing: tracking/fast-lock', ['tracking', 'fast-lock'].includes(f.leveler.state), f.leveler.state);
   near('C back to processing: output at target', f.output.loudness.shortTermLufs, -20, 1.5);
 
-  // ===== D. смена целевой громкости на лету =====
+  // ===== D. changing the target loudness on the fly =====
   await page.evaluate((b) => window.__engine.setSettings({ ...b, targetLufs: -26 }), base);
   await wait(7000);
   f = await last();
   near('D output follows new target −26 LUFS', f.output.loudness.shortTermLufs, -26, 1.5);
   check('D targetLufs in frames updated', f.targetLufs === -26);
 
-  // ===== E. история и статистика для подключившегося клиента =====
+  // ===== E. history and statistics for a joining client =====
   const h = await page.evaluate(() => {
     const p = window.__engine.getHistory(); const fr = window.__frames;
     return p && { len: p.snapshot.length, endTick: p.snapshot.endTick, lastTick: fr[fr.length - 1].tick, ev: p.events.map(e => e.kind), videos: p.stats.videos.map(v => ({ live: v.live, in: v.inputLufs, out: v.outputLufs, dur: v.durationS })), spread: p.stats.outputSpreadLu, types: [p.snapshot.inShortLufs.constructor.name, p.snapshot.state.constructor.name], tgt: Array.from(new Set(Array.from(p.snapshot.targetLufs))) };
@@ -105,7 +105,7 @@ module.exports = async function run({ browser, baseUrl }) {
   near('E video 1 output integrated ≈ −20 LUFS (leveled)', h.videos[0].out, -20, 2.0);
   check('E target history includes both −20 and −26', h.tgt.includes(-20) && h.tgt.includes(-26), JSON.stringify(h.tgt));
 
-  // ===== F. потолок лимитера (night: −6 dBTP) =====
+  // ===== F. limiter ceiling (night: −6 dBTP) =====
   await page.evaluate(() => window.__engine.stop());
   await page.evaluate(() => { window.__src.gain.gain.value = 10 ** (-10 / 20); });
   await start({ mode: 'night', targetLufs: -5, bypass: false, bypassMatch: true });

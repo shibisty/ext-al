@@ -1,15 +1,15 @@
 /**
- * Бегущий график громкости на Canvas 2D.
+ * Scrolling loudness graph on Canvas 2D.
  *
- *   сверху — громкость в LUFS: серая линия «вход» (без выравнивателя), цветная
- *            «выход» (с выравнивателем), пунктир — целевая громкость;
- *   снизу  — полоса применённого усиления в дБ;
- *   маркеры — смена видео, перемотка, срабатывание лимитера и guard.
+ *   top     — loudness in LUFS: grey “input” line (without the leveler), coloured
+ *            “output” line (with the leveler), dashed — target loudness;
+ *   bottom  — strip of the applied gain in dB;
+ *   markers — video change, seek, limiter and guard activity.
  *
- * Все расчёты (окно, децимация, масштабы) — в chart-model.ts; здесь только рисование.
- * Рисует по requestAnimationFrame, объединяя частые запросы; пока вкладка скрыта,
- * браузер сам не вызывает rAF. Цвета берутся из темы (CSS-переменные) и кэшируются
- * до смены темы; при смене темы или языка график перерисовывается сам.
+ * All calculations (window, decimation, scales) are in chart-model.ts; this file only draws.
+ * Draws on requestAnimationFrame, coalescing frequent requests; while the tab is hidden
+ * the browser does not call rAF anyway. Colours come from the theme (CSS variables) and are cached
+ * until the theme changes; on a theme or language change the graph redraws itself.
  */
 import type { HistoryBuffer } from '../dsp/analysis/history-buffer';
 import { onLocaleChange, t } from '../shared/i18n';
@@ -31,30 +31,30 @@ export interface GraphSource {
 }
 
 export interface GraphOptions {
-  /** Компактный вид для popup: меньше подписей. */
+  /** Compact view for the popup: fewer labels. */
   compact: boolean;
 }
 
 interface Colors {
-  /** Маркеры событий и линия цели. */
+  /** Event markers and the target line. */
   fg: string;
-  /** Подписи осей. */
+  /** Axis labels. */
   muted: string;
-  /** Линия входа. */
+  /** Input line. */
   input: string;
-  /** Линия выхода и полоса усиления. */
+  /** Output line and gain strip. */
   accent: string;
   grid: string;
   error: string;
   warn: string;
 }
 
-/** При «уменьшить движение» график обновляется не чаще раза в секунду, а не плавно. */
+/** With “reduce motion” the graph updates at most once a second instead of smoothly. */
 export const REDUCED_MOTION_INTERVAL_MS = 1000;
 
 const MINUS = '−';
 
-/** Цвета графика — отдельные переменные: их меняют палитра и контраст (styles.css). */
+/** Graph colours are separate variables: the palette and contrast settings change them (styles.css). */
 const COLOR_VARS: Record<keyof Colors, string> = {
   fg: '--graph-mark',
   muted: '--graph-text',
@@ -109,7 +109,7 @@ export class LoudnessGraph {
     return this.windowSeconds;
   }
 
-  /** Перерисовать на ближайшем кадре (повторные вызовы объединяются). */
+  /** Redraw on the next frame (repeated calls are coalesced). */
   requestRender(): void {
     if (this.frame || this.throttle) return;
     const doc = this.canvas.ownerDocument;
@@ -166,12 +166,12 @@ export class LoudnessGraph {
     const compact = this.options.compact;
     const doc = canvas.ownerDocument;
     const scale = textScale(doc);
-    /** Толщина линий: при высоком контрасте заметно толще. */
+    /** Line width: noticeably thicker with high contrast. */
     const lw = isHighContrast(doc) ? 1.7 : 1;
     const font = Math.round((compact ? 9 : 10) * scale * 10) / 10;
     ctx.font = `${isHighContrast(doc) ? '600 ' : ''}${font}px system-ui, sans-serif`;
 
-    // ----- раскладка -----
+    // ----- layout -----
     const left = Math.round((compact ? 28 : 34) * scale);
     const right = 6;
     const top = 6;
@@ -192,7 +192,7 @@ export class LoudnessGraph {
       return;
     }
 
-    // ----- данные -----
+    // ----- data -----
     const range = visibleRange(history, this.windowSeconds);
     const span = range.endTick - range.startTick;
     const buckets = Math.max(2, Math.floor(plotW));
@@ -210,7 +210,7 @@ export class LoudnessGraph {
     const yGain = (v: number) => gainTop + (1 - (v - gr.min) / (gr.max - gr.min)) * gainH;
     const xOfTick = (t: number) => left + ((t - range.startTick) / span) * plotW;
 
-    // ----- сетка LUFS -----
+    // ----- LUFS grid -----
     ctx.lineWidth = 1;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
@@ -221,13 +221,13 @@ export class LoudnessGraph {
       ctx.moveTo(left, y);
       ctx.lineTo(left + plotW, y);
       ctx.stroke();
-      // Подпись у самого нижнего края налезала бы на полосу усиления: линию оставляем, текст нет.
+      // A label at the very bottom would overlap the gain strip: keep the line, drop the text.
       if (y > lufsTop + lufsH - 7) continue;
       ctx.fillStyle = c.muted;
       ctx.fillText(t.toString().replace('-', MINUS), left - 4, y);
     }
 
-    // ----- маркеры событий (под линиями) -----
+    // ----- event markers (below the lines) -----
     for (const e of eventsInRange(this.source.events(), range)) {
       const x = Math.round(xOfTick(e.tick)) + 0.5;
       if (e.kind === 'new-media' || e.kind === 'seek') {
@@ -254,7 +254,7 @@ export class LoudnessGraph {
       }
     }
 
-    // ----- цель (пунктир) -----
+    // ----- target (dashed) -----
     ctx.strokeStyle = c.fg;
     ctx.globalAlpha = lw > 1 ? 0.85 : 0.55;
     ctx.lineWidth = lw;
@@ -263,7 +263,7 @@ export class LoudnessGraph {
     ctx.setLineDash([]);
     ctx.globalAlpha = 1;
 
-    // ----- вход (серый) и выход (цветной) -----
+    // ----- input (grey) and output (coloured) -----
     ctx.lineJoin = 'round';
     ctx.strokeStyle = c.input;
     ctx.lineWidth = 1.25 * lw;
@@ -273,7 +273,7 @@ export class LoudnessGraph {
     this.strokeSeries(ctx, outLine, xOf, yLufs);
     ctx.lineWidth = 1;
 
-    // ----- маркеры лимитера / guard поверх линий -----
+    // ----- limiter / guard markers on top of the lines -----
     for (const e of eventsInRange(this.source.events(), range)) {
       if (e.kind !== 'limiter' && e.kind !== 'guard') continue;
       const x = Math.round(xOfTick(e.tick)) + 0.5;
@@ -286,7 +286,7 @@ export class LoudnessGraph {
       ctx.lineWidth = 1;
     }
 
-    // ----- полоса усиления -----
+    // ----- gain strip -----
     ctx.strokeStyle = c.grid;
     ctx.strokeRect(left + 0.5, gainTop + 0.5, plotW - 1, gainH - 1);
     const zeroY = Math.round(yGain(0)) + 0.5;
@@ -330,14 +330,14 @@ export class LoudnessGraph {
     ctx.fillStyle = c.muted;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    // В низкой полосе (popup) три подписи слипаются: оставляем одну, «0».
+    // In the low strip (popup) three labels would collide: keep just one, “0”.
     ctx.fillText('0', left - 4, zeroY);
     if (gainH >= 40) {
       ctx.fillText(`+${gr.max}`, left - 4, gainTop + 5);
       ctx.fillText(`${MINUS}${gr.max}`, left - 4, gainTop + gainH - 5);
     }
 
-    // ----- подписи времени -----
+    // ----- time labels -----
     ctx.textBaseline = 'alphabetic';
     for (const label of timeLabels(this.windowSeconds, compact ? 3 : 5)) {
       const x = left + label.fraction * plotW;
@@ -346,7 +346,7 @@ export class LoudnessGraph {
     }
   }
 
-  /** Ломаная по серии; NaN разрывает линию. */
+  /** Polyline over a series; NaN breaks the line. */
   private strokeSeries(
     ctx: CanvasRenderingContext2D,
     values: Float32Array,

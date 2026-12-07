@@ -106,7 +106,7 @@ describe('screen reader announcer', () => {
     a.update('guard');
     expect(region.textContent).toBe('Leveler: loud-sound guard');
     now += 1000;
-    a.update('frozen'); // в паузе — отложено
+    a.update('frozen'); // during the pause — deferred
     expect(region.textContent).toBe('Leveler: loud-sound guard');
     now = ANNOUNCE_COOLDOWN_MS + 10;
     vi.advanceTimersByTime(ANNOUNCE_COOLDOWN_MS);
@@ -130,7 +130,7 @@ describe('graph with reduced motion', () => {
       graph.requestRender();
       vi.advanceTimersByTime(100);
     }
-    // 2 секунды частых запросов -> не больше 3 отрисовок
+    // 2 seconds of frequent requests -> at most 3 renders
     expect(render.mock.calls.length).toBeLessThanOrEqual(3);
     expect(render.mock.calls.length).toBeGreaterThanOrEqual(2);
     document.documentElement.dataset.motion = 'full';

@@ -11,9 +11,9 @@ import type {
 } from './types';
 
 /**
- * Протокол сообщений между popup, service worker, offscreen document
- * и content script. Каждое runtime-сообщение содержит `target`,
- * чтобы получатели игнорировали чужие.
+ * Message protocol between the popup, service worker, offscreen document
+ * and content script. Every runtime message carries `target`,
+ * so that receivers ignore messages that are not theirs.
  */
 
 // --- popup -> background ---
@@ -21,7 +21,7 @@ export interface StartMsg {
   target: 'background';
   type: 'start';
   tabId: number;
-  /** ID потока, полученный из chrome.tabCapture.getMediaStreamId() */
+  /** Stream ID obtained from chrome.tabCapture.getMediaStreamId() */
   streamId: string;
   settings: Settings;
 }
@@ -69,22 +69,22 @@ export interface OffscreenMediaEventMsg {
 }
 export type OffscreenMessage = OffscreenStartMsg | OffscreenStopMsg | OffscreenMediaEventMsg;
 
-// --- offscreen -> popup (по long-lived порту) ---
+// --- offscreen -> popup (over the long-lived port) ---
 export interface MeterFrameMsg {
   type: 'meter';
   input: MeterReading;
   output: MeterReading;
   leveler: LevelerStatus;
   dynamics: DynamicsStatus;
-  /** Номер 100-мс отсчёта с начала сессии. */
+  /** Index of the 100 ms sample since the session start. */
   tick: number;
   targetLufs: number;
   events: ChartEvent[];
-  /** Обновляется раз в секунду, в остальных кадрах null. */
+  /** Updated once a second, null in the other frames. */
   stats: SessionStatsSnapshot | null;
 }
 
-/** Первое сообщение на новом порту: история для графика и статистика. */
+/** First message on a new port: graph history and statistics. */
 export interface HistoryMsg {
   type: 'history';
   snapshot: HistorySnapshot;
@@ -92,13 +92,13 @@ export interface HistoryMsg {
   stats: SessionStatsSnapshot;
 }
 
-// --- popup -> offscreen (по long-lived порту) ---
+// --- popup -> offscreen (over the long-lived port) ---
 export interface PortSettingsMsg {
   type: 'settings';
   settings: Settings;
 }
 
-// --- ответы ---
+// --- responses ---
 export interface OkResponse {
   ok: true;
 }
@@ -183,11 +183,11 @@ export function isMeterFrame(msg: unknown): msg is MeterFrameMsg {
 const SNAPSHOT_COLUMNS = ['inShortLufs', 'outShortLufs', 'gainDb', 'targetLufs', 'compressorGrDb', 'limiterGrDb'] as const;
 
 /**
- * Снимок истории в виде, который переживает сообщения chrome.runtime.
- * Порты расширения сериализуют сообщения в JSON: Float32Array превратился бы в
- * объект {"0": …}, а NaN — в null. Поэтому колонки идут обычными массивами,
- * округлёнными до 0.01 дБ, пропуски — null; на приёме всё возвращается в типизированные
- * массивы (decodeHistory).
+ * History snapshot in a form that survives chrome.runtime messaging.
+ * Extension ports serialise messages as JSON: a Float32Array would turn into
+ * an object {"0": …} and NaN into null. So the columns travel as plain arrays
+ * rounded to 0.01 dB, gaps as null; on receipt everything is turned back into typed
+ * arrays (decodeHistory).
  */
 export interface HistoryWireSnapshot {
   endTick: number;
@@ -248,7 +248,7 @@ export function isPortSettingsMsg(msg: unknown): msg is PortSettingsMsg {
   return m.type === 'settings' && typeof m.settings === 'object' && m.settings !== null;
 }
 
-/** Снимок движка -> кадр для клиентов (offscreen и демо-режим тура). */
+/** Engine snapshot -> frame for clients (offscreen and the tour's demo mode). */
 export function toFrame(snapshot: MeterSnapshot): MeterFrameMsg {
   return {
     type: 'meter',

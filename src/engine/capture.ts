@@ -1,9 +1,9 @@
 /**
- * Получение MediaStream вкладки по streamId из chrome.tabCapture.
- * Вызывается в Offscreen Document.
+ * Gets the tab's MediaStream from a chrome.tabCapture streamId.
+ * Called in the offscreen document.
  */
 export async function captureTabStream(streamId: string): Promise<MediaStream> {
-  // `mandatory` с chromeMediaSource: 'tab' нет в DOM-типах.
+  // `mandatory` with chromeMediaSource: 'tab' is not in the DOM typings.
   const constraints = {
     audio: {
       mandatory: {

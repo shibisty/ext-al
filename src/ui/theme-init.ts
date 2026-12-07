@@ -1,9 +1,9 @@
 /**
- * Классический скрипт в <head> страниц интерфейса (собирается в dist/theme-init.js
- * как IIFE, без import). Выполняется до отрисовки: применяет тему, размер текста,
- * контраст, движение и палитру по зеркалу настроек в localStorage и прячет текст до
- * перевода интерфейса (класс i18n-pending снимает приложение; страховка — таймер,
- * чтобы страница не осталась пустой при сбое).
+ * Classic script in the <head> of the interface pages (built into dist/theme-init.js
+ * as an IIFE, without imports). Runs before the first paint: applies the theme, text size,
+ * contrast, motion and palette from the settings mirror in localStorage and hides text until
+ * the interface is translated (the app removes the i18n-pending class; a timer is the fallback,
+ * so that the page never stays blank after a failure).
  */
 import { applyAppearance, readPrefsMirror } from './theme';
 

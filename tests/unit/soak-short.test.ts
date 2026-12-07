@@ -1,6 +1,6 @@
 /**
- * Короткий soak в составе npm test: те же инварианты, что в bench/soak.ts, на нескольких
- * минутах синтетической «жизни плеера». Длинные прогоны (часы): node bench/run.cjs soak 7200 1
+ * Short soak as part of npm test: the same invariants as bench/soak.ts on a few
+ * minutes of synthetic “player life”. Long runs (hours): node bench/run.cjs soak 7200 1
  */
 import { describe, expect, it } from 'vitest';
 import { runSoak } from '../../bench/soak';

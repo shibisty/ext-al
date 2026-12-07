@@ -1,8 +1,8 @@
 import { amplitudeToDb } from './db';
 
 /**
- * Накопитель сэмплового пика за окно (максимум |x| по всем каналам).
- * Межсемпловые пики (true peak) будут добавлены отдельным анализатором.
+ * Accumulator of the sample peak over a window (max |x| across all channels).
+ * Inter-sample (true) peaks are measured by a separate analyzer.
  */
 export class PeakAccumulator {
   private peak = 0;

@@ -20,7 +20,7 @@ function lcg(seed: number): () => number {
   return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296) * 2 - 1;
 }
 
-/** Независимый true peak: 8× интерполяция длинным sinc. */
+/** Independent true peak: 8× interpolation with a long sinc. */
 function truePeakReference(x: Float32Array, from: number, to: number): number {
   let max = 0;
   for (let n = from; n < to; n++) {
@@ -70,7 +70,7 @@ describe('Limiter', () => {
 
   it('keeps the TRUE peak within 0.3 dB of the ceiling (independent reference)', () => {
     const lim = new Limiter(FS, { ceilingDb: -1 });
-    // Тон около fs/4 с фазой, при которой сэмпловый пик занижен: самый сложный случай для лимитера.
+    // A tone near fs/4 with a phase that understates the sample peak: the hardest case for the limiter.
     const x = Float32Array.from({ length: 9600 }, (_, i) => 2 * Math.sin(2 * Math.PI * 0.25 * i + Math.PI / 4));
     const [y] = run(lim, [x]);
     const tp = amplitudeToDb(truePeakReference(y!, 2000, 7000));
@@ -80,18 +80,18 @@ describe('Limiter', () => {
   it('a single loud click is attenuated exactly to the ceiling, without clipping other samples', () => {
     const lim = new Limiter(FS, { ceilingDb: -6 });
     const x = new Float32Array(9600);
-    x[5000] = 1; // щелчок +0 dBFS при потолке −6
+    x[5000] = 1; // a +0 dBFS click with a −6 ceiling
     const [y] = run(lim, [x]);
     const peak = Math.max(...Array.from(y!, Math.abs));
     expect(peak).toBeLessThanOrEqual(10 ** (-6 / 20) * (1 + 1e-6));
-    expect(peak).toBeGreaterThan(10 ** (-6 / 20) * 0.5); // не «убит» в ноль
+    expect(peak).toBeGreaterThan(10 ** (-6 / 20) * 0.5); // not “killed” to zero
   });
 
   it('gain recovers after a peak with the release time constant (~100 ms)', () => {
     const lim = new Limiter(FS, { ceilingDb: -6, releaseS: 0.1 });
     const x = Float32Array.from({ length: 48000 }, (_, i) => (i < 4800 ? 1 : 0.1) * Math.sin(2 * Math.PI * 440 * i / FS));
     const [y] = run(lim, [x]);
-    // 0.1-амплитудный тон ниже потолка: через 5·τ усиление ≈ 1.
+    // A 0.1-amplitude tone below the ceiling: after 5·τ the gain ≈ 1.
     const tail = Array.from(y!.subarray(30000, 40000), Math.abs);
     const peakTail = Math.max(...tail);
     expect(peakTail).toBeGreaterThan(0.1 * 0.995);

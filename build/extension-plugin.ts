@@ -1,18 +1,18 @@
 /**
- * Плагин сборки расширения:
- *  1. manifest.json: берётся из src/manifest.json, версия подставляется из package.json;
- *  2. после основной сборки дособирает в dist/ три самодостаточных файла без import:
- *     audio-processors.js (ESM, грузится через audioWorklet.addModule),
- *     media-change-detector.js и theme-init.js (IIFE: классические скрипты);
- *  3. проверяет dist: все пути из манифеста на месте, в самодостаточных файлах нет
- *     import/export, у каждой локали те же ключи, что у английской.
+ * Extension build plugin:
+ *  1. manifest.json: taken from src/manifest.json, with the version filled in from package.json;
+ *  2. after the main build, builds three self-contained files without imports into dist/:
+ *     audio-processors.js (ESM, loaded via audioWorklet.addModule),
+ *     media-change-detector.js and theme-init.js (IIFE: classic scripts);
+ *  3. checks dist: every path from the manifest exists, the self-contained files have no
+ *     import/export, every locale has the same keys as the English one.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { build, type Plugin } from 'vite';
 
 export interface ExtensionPluginOptions {
-  /** Корень проекта (где package.json). */
+  /** Project root (where package.json is). */
   root: string;
 }
 
@@ -34,7 +34,7 @@ export function makeManifest(root: string): Record<string, unknown> {
   return { ...manifest, version: pkg.version };
 }
 
-/** Пути к файлам, на которые ссылается манифест. */
+/** Paths of the files the manifest refers to. */
 export function manifestFiles(manifest: Record<string, unknown>): string[] {
   const m = manifest as {
     background?: { service_worker?: string };
@@ -52,12 +52,12 @@ export function manifestFiles(manifest: Record<string, unknown>): string[] {
   return files.filter((f): f is string => typeof f === 'string');
 }
 
-/** Страницы интерфейса, которым нужен theme-init.js. */
+/** Interface pages that need theme-init.js. */
 export const THEMED_PAGES = ['/popup/index.html', '/sidepanel/index.html', '/welcome/index.html'];
 
 const IMPORT_RE = /^\s*(import|export)\b/m;
 
-/** Проверка собранного dist. Возвращает список проблем (пустой — всё хорошо). */
+/** Checks the built dist. Returns a list of problems (empty — all good). */
 export function verifyDist(outDir: string, requiredExtra: readonly string[] = []): string[] {
   const problems: string[] = [];
   const manifestPath = path.join(outDir, 'manifest.json');
@@ -93,8 +93,8 @@ export function extensionPlugin(options: ExtensionPluginOptions): Plugin {
       watchMode = Boolean(config.build.watch);
       outDir = path.resolve(config.root, config.build.outDir);
     },
-    // theme-init.js — классический скрипт в самом начале <head>: тема ставится до
-    // первой отрисовки. Вставляется после обработки HTML, чтобы Vite не пытался его собрать.
+    // theme-init.js is a classic script in <head>: the theme is applied before
+    // the first paint. It is injected after HTML processing so that Vite does not try to bundle it.
     transformIndexHtml: {
       order: 'post',
       handler(_html, ctx) {

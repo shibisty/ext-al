@@ -1,4 +1,4 @@
-/** Мелкие помощники для DOM. */
+/** Small DOM helpers. */
 
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -11,7 +11,7 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-/** querySelector, который падает с понятной ошибкой, если разметка разошлась с кодом. */
+/** querySelector that fails with a clear error if the markup has drifted from the code. */
 export function $<T extends Element = HTMLElement>(selector: string, root: ParentNode = document): T {
   const node = root.querySelector<T>(selector);
   if (!node) throw new Error(`element not found: ${selector}`);

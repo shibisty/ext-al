@@ -1,13 +1,13 @@
 /*
- * Стили popup, боковой панели и страницы приветствия.
+ * Styles for the popup, side panel and welcome page.
  *
- * Внешний вид задают атрибуты на <html> (ставит ui/theme.ts, до отрисовки — theme-init):
- *   data-theme      system | light | dark   → color-scheme; все цвета через light-dark()
- *   data-text-size  normal | large | larger → --scale (размеры шрифтов и ширина popup)
- *   data-contrast   high                    → сильнее текст, рамки, фокус, линии графика
- *   data-motion     reduce (или системная настройка при system) → без анимаций
- *   data-palette    cvd                     → цвета графика Okabe–Ito
- * Канвас-график читает переменные --graph-* (ui/loudness-graph.ts).
+ * Appearance is driven by attributes on <html> (set by ui/theme.ts, before paint — by theme-init):
+ *   data-theme      system | light | dark   → color-scheme; all colours via light-dark()
+ *   data-text-size  normal | large | larger → --scale (font sizes and popup width)
+ *   data-contrast   high                    → stronger text, borders, focus, graph lines
+ *   data-motion     reduce (or the system setting when system) → no animations
+ *   data-palette    cvd                     → Okabe–Ito graph colours
+ * The canvas graph reads the --graph-* variables (ui/loudness-graph.ts).
  */
 :root {
   color-scheme: light dark;
@@ -27,7 +27,7 @@
   --focus: light-dark(#1d4ed8, #93c5fd);
   --focus-width: 2px;
   --control-border: 1px solid var(--border);
-  /* график */
+  /* graph */
   --graph-in: var(--muted);
   --graph-out: var(--accent);
   --graph-mark: var(--fg);
@@ -41,7 +41,7 @@
 :root[data-text-size='large'] { --scale: 1.15; }
 :root[data-text-size='larger'] { --scale: 1.3; }
 
-/* Высокий контраст: текст почти чёрный / белый, видимые рамки, толстый фокус. */
+/* High contrast: near-black / near-white text, visible borders, thick focus. */
 :root[data-contrast='high'] {
   --fg: light-dark(#000000, #ffffff);
   --muted: light-dark(#262626, #e4e4e7);
@@ -62,8 +62,8 @@
 }
 :root[data-contrast='high'] button { border: var(--control-border); }
 
-/* Палитра для нарушений цветового зрения (Okabe–Ito): синий выход, оранжевый вход,
-   пурпурный лимитер, сине-зелёная защита — различимы при протан-, дейтер- и тританопии. */
+/* Palette for colour vision deficiency (Okabe–Ito): blue output, orange input,
+   purple limiter, bluish-green guard — distinguishable with protan-, deutan- and tritanopia. */
 :root[data-palette='cvd'] {
   --graph-out: light-dark(#0072b2, #56b4e9);
   --graph-in: light-dark(#b86e00, #e69f00);
@@ -71,7 +71,7 @@
   --graph-guard: light-dark(#007a59, #009e73);
 }
 
-/* Уменьшенное движение: явный выбор или системная настройка при «Как в системе». */
+/* Reduced motion: an explicit choice, or the system setting with “As in system”. */
 :root[data-motion='reduce'] *,
 :root[data-motion='reduce'] *::before,
 :root[data-motion='reduce'] *::after {
@@ -89,7 +89,7 @@
   }
 }
 
-/* Пока интерфейс не переведён (theme-init.ts → shell.ts), текст не показываем. */
+/* Until the interface is translated (theme-init.ts → shell.ts), text is hidden. */
 :root.i18n-pending body { visibility: hidden; }
 
 [hidden] { display: none !important; }
@@ -148,7 +148,7 @@ button.link { padding: 4px 8px; font-size: calc(12px * var(--scale)); white-spac
   font-weight: 600;
 }
 
-/* ---------- предложение тура ---------- */
+/* ---------- tour offer ---------- */
 .banner {
   margin: 0 0 12px;
   padding: 10px 12px;
@@ -160,7 +160,7 @@ button.link { padding: 4px 8px; font-size: calc(12px * var(--scale)); white-spac
 .banner p { margin: 0 0 8px; }
 .banner-actions { display: flex; gap: 8px; align-items: center; }
 
-/* ---------- настройки звука ---------- */
+/* ---------- audio settings ---------- */
 .controls { margin-top: 12px; display: grid; gap: 8px; }
 .bypass-box { display: grid; gap: 8px; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: calc(13px * var(--scale)); }
@@ -187,7 +187,7 @@ input[type='checkbox'], input[type='radio'] { width: calc(14px * var(--scale)); 
 .preset { flex: 1; padding: 3px 0; font-size: calc(12px * var(--scale)); font-variant-numeric: tabular-nums; }
 .preset:hover { background: var(--accent); color: var(--accent-fg); }
 
-/* ---------- измерения ---------- */
+/* ---------- measurements ---------- */
 #meters { margin-top: 12px; }
 .line { margin: 0 0 6px; font-size: calc(13px * var(--scale)); font-variant-numeric: tabular-nums; }
 .meter { margin-bottom: 10px; }
@@ -200,7 +200,7 @@ input[type='checkbox'], input[type='radio'] { width: calc(14px * var(--scale)); 
 .loud { margin-top: 4px; font-size: calc(12px * var(--scale)); color: var(--muted); font-variant-numeric: tabular-nums; }
 .hint { margin: 6px 0 0; font-size: calc(11px * var(--scale)); color: var(--muted); }
 
-/* ---------- график ---------- */
+/* ---------- graph ---------- */
 .graph { display: block; width: 100%; height: calc(150px * var(--scale)); }
 .graph.tall { height: calc(260px * var(--scale)); }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: calc(11px * var(--scale)); color: var(--muted); margin: 4px 0 6px; }
@@ -212,7 +212,7 @@ input[type='checkbox'], input[type='radio'] { width: calc(14px * var(--scale)); 
 .swatch.gain { border-color: var(--graph-out); opacity: 0.5; }
 .swatch.limiter { border-color: var(--graph-limit); }
 
-/* ---------- боковая панель ---------- */
+/* ---------- side panel ---------- */
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 4px; }
 .windows { display: inline-flex; gap: 4px; }
 .windows button { padding: 3px 10px; font-size: calc(12px * var(--scale)); }
@@ -228,7 +228,7 @@ th { color: var(--muted); font-weight: 500; }
 tr.live td { color: var(--accent); }
 .empty { color: var(--muted); font-size: calc(12px * var(--scale)); }
 
-/* ---------- низ окна: оформление ---------- */
+/* ---------- window footer: appearance ---------- */
 .prefs {
   margin-top: 14px;
   padding-top: 10px;
@@ -243,7 +243,7 @@ tr.live td { color: var(--accent); }
 .pref { display: inline-flex; align-items: center; gap: 6px; }
 .pref select { font-size: calc(12px * var(--scale)); padding: 2px 4px; }
 
-/* ---------- тур ---------- */
+/* ---------- tour ---------- */
 body.touring { overflow: hidden; }
 .tour { position: fixed; inset: 0; z-index: 1000; }
 .tour-spot {
@@ -281,7 +281,7 @@ body.touring { overflow: hidden; }
 .tour-actions .tour-skip { margin-right: auto; }
 .tour-actions .tour-back { padding: 6px 12px; }
 
-/* ---------- страница приветствия / настроек ---------- */
+/* ---------- welcome / settings page ---------- */
 body.welcome main { max-width: 980px; margin: 0 auto; padding: 24px; }
 .welcome-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
 .welcome-head h1 { font-size: calc(22px * var(--scale)); }

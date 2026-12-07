@@ -4,7 +4,7 @@ import { Compressor, gainReductionDb } from '../../src/dsp/processing/compressor
 const FS = 48000;
 
 function stereoSine(lufs: number, seconds: number, freq = 997): Float32Array[] {
-  // Стерео синус одинаковой амплитуды: уровень в LUFS ≈ 20·log10(A) (EBU Tech 3341).
+  // Stereo sine of equal amplitude: level in LUFS ≈ 20·log10(A) (EBU Tech 3341).
   const a = 10 ** (lufs / 20);
   const x = Float32Array.from({ length: Math.round(FS * seconds) }, (_, i) => a * Math.sin((2 * Math.PI * freq * i) / FS));
   return [x, x.slice()];
@@ -29,7 +29,7 @@ describe('gainReductionDb (static curve)', () => {
   it('is 0 below the threshold and follows the slope above it', () => {
     expect(gainReductionDb(-30, p)).toBe(0);
     expect(gainReductionDb(-20, p)).toBeCloseTo(0, 9);
-    expect(gainReductionDb(-10, p)).toBeCloseTo(-7.5, 9); // 10 над порогом, 4:1 → −10·(1−1/4)
+    expect(gainReductionDb(-10, p)).toBeCloseTo(-7.5, 9); // 10 over the threshold, 4:1 → −10·(1−1/4)
   });
   it('soft knee is continuous and starts below the threshold', () => {
     const k = { thresholdLufs: -20, ratio: 4, kneeDb: 10 };
@@ -56,7 +56,7 @@ describe('Compressor', () => {
 
   it('steady tone above the threshold is reduced by the theoretical amount (±0.3 dB)', () => {
     const c = new Compressor(FS, { thresholdLufs: -20, ratio: 4, kneeDb: 0, attackS: 0.01, releaseS: 0.2 });
-    const ch = stereoSine(-8, 3); // 12 над порогом → −9 дБ
+    const ch = stereoSine(-8, 3); // 12 over the threshold → −9 dB
     const out = run(c, ch);
     const reduction = rmsDb(ch[0]!, 100000, 140000) - rmsDb(out[0]!, 100000, 140000);
     expect(Math.abs(reduction - 9)).toBeLessThan(0.3);
@@ -70,7 +70,7 @@ describe('Compressor', () => {
     const x = new Float32Array(quiet.length + loud.length);
     x.set(quiet); x.set(loud, quiet.length);
     const out = run(c, [x, x.slice()])[0]!;
-    // Снижение (дБ) в окне вокруг t = attack после скачка (детектор добавляет ~30 мс).
+    // Reduction (dB) in a window around t = attack after the step (the detector adds ~30 ms).
     const t0 = quiet.length;
     const at = (t: number) => rmsDb(x, t0 + t - 480, t0 + t + 480) - rmsDb(out, t0 + t - 480, t0 + t + 480);
     const final = at(40000);
@@ -87,7 +87,7 @@ describe('Compressor', () => {
     const x = new Float32Array(loud.length + quiet.length);
     x.set(loud); x.set(quiet, loud.length);
     const out = run(c, [x, x.slice()])[0]!;
-    const start = loud.length + 1.5 * FS; // 1.5 с ≈ 7.5·τ
+    const start = loud.length + 1.5 * FS; // 1.5 s ≈ 7.5·τ
     expect(Math.abs(rmsDb(out, start, start + 9600) - rmsDb(x, start, start + 9600))).toBeLessThan(0.1);
   });
 

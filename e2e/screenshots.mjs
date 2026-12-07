@@ -1,11 +1,11 @@
 /**
- * Скриншоты для README (английский интерфейс), на настоящем захвате звука:
- *   npm run screenshots        (Google Chrome из системы или CHROME_PATH; ≈ 2 мин)
+ * Screenshots for README (English UI), taken on real audio capture:
+ *   npm run screenshots        (system Google Chrome or CHROME_PATH; ≈ 2 min)
  *
- * Тестовая «программа» из трёх роликов разной громкости (тихий подкаст, громкая
- * музыка, разговор с выкриком) играет во вкладке с popup; обработка включается
- * настоящей кнопкой, смены роликов отправляются в offscreen как события страницы.
- * Результат — docs/screenshots/*.png.
+ * A test “program” of three clips of different loudness (a quiet podcast, loud
+ * music, a conversation with a shout) plays in the popup's tab; processing is turned on
+ * with the real button, clip changes are sent to the offscreen document as page events.
+ * Output: docs/screenshots/*.png.
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -23,7 +23,7 @@ const out = path.join(root, 'docs', 'screenshots');
 fs.mkdirSync(out, { recursive: true });
 
 const RATE = 48000;
-/** Ролики: начало (с), длительность, вид, амплитуда. */
+/** Clips: start (s), duration, kind, amplitude. */
 const SEGMENTS = [
   { start: 0, seconds: 26, kind: 'speech', amp: 0.045 },
   { start: 26, seconds: 26, kind: 'music', amp: 0.7 },
@@ -39,7 +39,7 @@ function rng(seed) {
   };
 }
 
-/** Речеподобный шум (слоги ~4 Гц, паузы) и «музыка» (аккорд + шум) в моно WAV. */
+/** Speech-like noise (~4 Hz syllables, pauses) and “music” (a chord + noise) as mono WAV. */
 function programWav() {
   const n = RATE * TOTAL_S;
   const buf = Buffer.alloc(44 + n * 2);
@@ -72,7 +72,7 @@ function programWav() {
       v = seg.amp * (0.8 * chord + 0.5 * lp) * beat;
     } else {
       if (i % (RATE / 10) === 0) {
-        // каждые 100 мс: новый слог или пауза
+        // every 100 ms: a new syllable or a pause
         if (pause > 0) pause--;
         else if (--syllable <= 0) {
           syllable = 2 + Math.floor(r() * 3);
@@ -131,14 +131,14 @@ const shot = (page, name) => page.screenshot({ path: path.join(out, `${name}.png
       ctx.pages().find((p) => p.url().includes('/welcome/')) ??
       (await ctx.waitForEvent('page', { predicate: (p) => p.url().includes('/welcome/'), timeout: 10_000 }));
 
-    // ---------- popup при первом открытии: предложение тура ----------
+    // ---------- popup on first open: tour offer ----------
     const popup = await ctx.newPage();
     await popup.setViewportSize({ width: 340, height: 620 });
     await popup.goto(url('popup/index.html'));
     await popup.waitForSelector('.controls select');
     await shot(popup, 'popup-first-run');
 
-    // ---------- страница приветствия: доступность, затем тур ----------
+    // ---------- welcome page: accessibility, then the tour ----------
     await welcome.bringToFront();
     await welcome.setViewportSize({ width: 1100, height: 940 });
     await welcome.waitForSelector('#a11y-form fieldset');
@@ -155,7 +155,7 @@ const shot = (page, name) => page.screenshot({ path: path.join(out, `${name}.png
     await welcome.waitForTimeout(300);
     await welcome.close();
 
-    // ---------- настоящий захват: программа играет во вкладке popup ----------
+    // ---------- real capture: the program plays in the popup tab ----------
     await popup.bringToFront();
     await popup.reload();
     await popup.waitForSelector('.controls select');
@@ -170,7 +170,7 @@ const shot = (page, name) => page.screenshot({ path: path.join(out, `${name}.png
     console.log(`playing ${TOTAL_S} s of test program …`);
     for (const seg of SEGMENTS.slice(1)) {
       await popup.waitForFunction((s) => document.querySelector('#program').currentTime >= s, seg.start, { timeout: 120_000, polling: 100 });
-      // смена ролика: так же, как её сообщил бы content script на YouTube
+      // clip change: just as the content script would report it on YouTube
       await popup.evaluate(() => chrome.runtime.sendMessage({ target: 'offscreen', type: 'media-event', event: 'new-media' }));
     }
     await popup.waitForFunction((s) => document.querySelector('#program').currentTime >= s, TOTAL_S - 6, { timeout: 120_000, polling: 250 });
@@ -185,7 +185,7 @@ const shot = (page, name) => page.screenshot({ path: path.join(out, `${name}.png
     await panel.waitForTimeout(1200);
     await shot(panel, 'sidepanel-light');
 
-    // тёмная тема — из нижней панели, применяется во всех окнах
+    // dark theme — from the footer, applies in all windows
     await panel.selectOption('.pref-theme', 'dark');
     await panel.waitForTimeout(1200);
     await shot(panel, 'sidepanel-dark');
@@ -193,7 +193,7 @@ const shot = (page, name) => page.screenshot({ path: path.join(out, `${name}.png
     await popup.waitForTimeout(800);
     await shot(popup, 'popup-dark');
 
-    // доступность: крупный текст, высокий контраст, палитра для дальтоников
+    // accessibility: large text, high contrast, colour-blind palette
     await panel.bringToFront();
     await panel.evaluate(async () => {
       const { prefs } = await chrome.storage.local.get('prefs');

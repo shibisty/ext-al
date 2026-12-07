@@ -1,15 +1,15 @@
 /**
- * Разбор и форматирование значения целевой громкости из текстового поля.
- * Поле текстовое (не type=number), чтобы можно было вставить «−23,5», «-23.5 LUFS»
- * и т. п. из любого источника.
+ * Parsing and formatting the target loudness value from the text field.
+ * The field is plain text (not type=number) so that “−23,5”, “-23.5 LUFS”
+ * and the like can be pasted from anywhere.
  */
 import { TARGET_LUFS_MAX, TARGET_LUFS_MIN } from '../shared/settings';
 
 /**
- * Достаёт число из строки. Понимает юникодный минус и запятую как разделитель.
- * Положительное число считается отрицательным по модулю: «14» → −14 LUFS
- * (положительной громкости в LUFS для целевого уровня не бывает).
- * Возвращает null, если числа в строке нет (например, пользователь ввёл только «−»).
+ * Extracts a number from a string. Understands the Unicode minus and a comma as the decimal separator.
+ * A positive number is treated as negative: “14” → −14 LUFS
+ * (a target level is never a positive LUFS value).
+ * Returns null if there is no number in the string (e.g. the user typed only “−”).
  */
 export function parseLufsInput(text: string): number | null {
   const normalized = text.replace(/[\u2212\u2012\u2013\u2014]/g, '-').replace(',', '.');
@@ -24,7 +24,7 @@ export function clampTarget(value: number): number {
   return Math.round(Math.min(TARGET_LUFS_MAX, Math.max(TARGET_LUFS_MIN, value)) * 10) / 10;
 }
 
-/** Значение для поля ввода: ASCII-минус, без лишних нулей («-23», «-23.5»). */
+/** Value for the input field: ASCII minus, no trailing zeros (“-23”, “-23.5”). */
 export function formatTargetForInput(value: number): string {
   const rounded = Math.round(value * 10) / 10;
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);

@@ -1,10 +1,10 @@
 /**
- * Английские строки — эталон: набор ключей задаёт тип I18nKey, ru.ts обязан
- * повторить его полностью (проверяется компилятором и тестом i18n.test.ts).
- * Подстановки — {name}.
+ * English strings are the reference: their keys define the I18nKey type, and ru.ts must
+ * repeat them all (checked by the compiler and by i18n.test.ts).
+ * Placeholders: {name}.
  */
 export const en = {
-  // ----- общее -----
+  // ----- general -----
   'app.title': 'Audio Leveler',
   'app.panelTitle': 'Audio Leveler — graph',
 
@@ -45,7 +45,7 @@ export const en = {
   'panel.hint':
     'A video is the stretch between media changes on the page. In and out are integrated gated loudness (BS.1770), LRA is the loudness range. The key number is the output spread between videos: the smaller, the better leveled.',
 
-  // ----- легенда графика -----
+  // ----- graph legend -----
   'legend.input': 'input (without leveler)',
   'legend.output': 'output',
   'legend.outputFull': 'output (with leveler)',
@@ -53,13 +53,13 @@ export const en = {
   'legend.gain': 'gain, dB (bottom strip)',
   'legend.limiter': 'limiter',
 
-  // ----- график -----
+  // ----- graph -----
   'graph.noData': 'No data',
   'graph.now': 'now',
   'graph.seconds': '−{n} s',
   'graph.minutes': '−{n} min',
 
-  // ----- настройки звука -----
+  // ----- audio settings -----
   'controls.label': 'Settings',
   'controls.mode': 'Mode',
   'controls.mode.normal': 'Normal',
@@ -78,7 +78,7 @@ export const en = {
   'controls.bypassMatchTitle':
     'On: bypass plays at the same program level, but without the compressor and limiter. Off: sound as is, no gain.',
 
-  // ----- тема и язык -----
+  // ----- theme and language -----
   'prefs.label': 'Appearance',
   'prefs.theme': 'Theme',
   'prefs.theme.system': 'System',
@@ -87,7 +87,7 @@ export const en = {
   'prefs.lang': 'Language',
   'prefs.lang.auto': 'Auto',
 
-  // ----- доступность -----
+  // ----- accessibility -----
   'prefs.textSize': 'Text size',
   'prefs.textSize.hint': 'Makes all text and controls bigger, including graph labels.',
   'prefs.textSize.normal': 'Standard',
@@ -110,13 +110,13 @@ export const en = {
   'prefs.announce.hint': 'Reads out when the leveler switches state (for example, “loud-sound guard”), at most once every few seconds.',
   'a11y.announce': 'Leveler: {state}',
 
-  // ----- низ окна -----
+  // ----- window footer -----
   'footer.a11y': 'Accessibility',
   'footer.a11yTitle': 'Text size, contrast, motion, graph colours, screen reader',
   'footer.tour': 'Tour',
   'footer.tourTitle': 'Show the guided tour of this window',
 
-  // ----- тур -----
+  // ----- tour -----
   'tour.progress': 'Step {n} of {total}',
   'tour.next': 'Next',
   'tour.back': 'Back',
@@ -148,7 +148,7 @@ export const en = {
   'tour.prefs.title': 'Make it yours',
   'tour.prefs.body': 'Theme, language and accessibility settings. You can run this tour again here at any time.',
 
-  // ----- страница приветствия / настроек -----
+  // ----- welcome / settings page -----
   'welcome.title': 'Welcome to Audio Leveler',
   'welcome.settingsTitle': 'Audio Leveler — settings',
   'welcome.steps': 'Setup steps',
@@ -175,7 +175,7 @@ export const en = {
   'welcome.close': 'Close',
   'welcome.startTour': 'Take the tour',
 
-  // ----- форматирование -----
+  // ----- formatting -----
   'fmt.silence': 'silence',
   'fmt.loudness': 'M {m} · S {s} · P {p} LUFS · LRA {lra} LU',
   'fmt.leveler': 'Gain {gain} dB · {state}',
@@ -183,7 +183,7 @@ export const en = {
   'fmt.spread': 'Loudness spread between videos: output {out} LU (input {in} LU)',
   'fmt.spreadPending': 'Spread between videos: needs at least two videos of 10 s',
 
-  // ----- состояния выравнивателя -----
+  // ----- leveler states -----
   'state.tracking': 'leveling',
   'state.fast-lock': 'fast start',
   'state.frozen': 'silence — gain frozen',

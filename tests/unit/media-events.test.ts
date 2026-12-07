@@ -22,11 +22,11 @@ describe('createReporter', () => {
 
     report('new-media');
     now += 100;
-    report('new-media'); // подавлено
-    report('seek'); // другой вид — проходит
+    report('new-media'); // suppressed
+    report('seek'); // a different kind — passes
     expect(sent).toEqual(['new-media', 'seek']);
 
-    now += 250; // 350 мс с первого new-media
+    now += 250; // 350 ms since the first new-media
     report('new-media');
     expect(sent).toEqual(['new-media', 'seek', 'new-media']);
   });

@@ -1,6 +1,6 @@
 /**
- * Низ окна popup и боковой панели: тема и язык + кнопки «Доступность» (страница
- * настроек) и «Тур» (только в popup).
+ * Footer of the popup and side panel: theme and language + the “Accessibility” (settings
+ * page) and “Tour” (popup only) buttons.
  */
 import { t } from '../shared/i18n';
 import { el } from './dom';
@@ -9,9 +9,9 @@ import type { Shell } from './shell';
 import { onLocaleChange } from '../shared/i18n';
 
 export interface FooterOptions {
-  /** Запуск тура; без него кнопки «Тур» нет. */
+  /** Starts the tour; without it there is no “Tour” button. */
   onTour?: () => void;
-  /** Открыть настройки доступности (по умолчанию — страница настроек расширения). */
+  /** Open the accessibility settings (by default — the extension's settings page). */
   onA11y?: () => void;
 }
 

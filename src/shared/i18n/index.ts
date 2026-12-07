@@ -1,8 +1,8 @@
 /**
- * Локализация интерфейса: en (эталон) и ru. Язык выбирается в настройках
- * интерфейса (auto — по языку браузера) и меняется на лету без перезагрузки.
+ * Interface localisation: en (reference) and ru. The language is chosen in the interface
+ * settings (auto — from the browser language) and switches on the fly without reloading.
  *
- * Статичная разметка помечается атрибутами и переводится applyI18n():
+ * Static markup is tagged with attributes and translated by applyI18n():
  *   data-i18n="key"            — textContent
  *   data-i18n-title="key"      — title
  *   data-i18n-aria-label="key" — aria-label
@@ -17,13 +17,13 @@ export const LOCALES: readonly Locale[] = ['en', 'ru'];
 
 export const DICTIONARIES: Record<Locale, Record<I18nKey, string>> = { en, ru };
 
-/** Названия языков пишутся на самих языках: так их ищут в списке. */
+/** Language names are written in the languages themselves: that is how people look for them. */
 export const LOCALE_NAMES: Record<Locale, string> = { en: 'English', ru: 'Русский' }; // i18n-ok
 
 let current: Locale = 'en';
 const listeners = new Set<(locale: Locale) => void>();
 
-/** auto → язык браузера (ru/uk/be → русский, остальное → английский). */
+/** auto → browser language (ru/uk/be → Russian, anything else → English). */
 export function resolveLocale(pref: LangPref, uiLanguage: string): Locale {
   if (pref !== 'auto') return pref;
   const base = uiLanguage.toLowerCase().split(/[-_]/)[0] ?? '';
@@ -48,7 +48,7 @@ export function setLocale(locale: Locale): void {
   for (const cb of listeners) cb(locale);
 }
 
-/** Подписка на смену языка. Возвращает функцию отписки. */
+/** Subscribe to language changes. Returns an unsubscribe function. */
 export function onLocaleChange(cb: (locale: Locale) => void): () => void {
   listeners.add(cb);
   return () => listeners.delete(cb);
@@ -70,7 +70,7 @@ export function isI18nKey(value: string | null | undefined): value is I18nKey {
   return typeof value === 'string' && Object.hasOwn(en, value);
 }
 
-/** Переводит размеченные элементы внутри root (включая сам root) и ставит lang у <html>. */
+/** Translates tagged elements inside root (including root itself) and sets lang on <html>. */
 export function applyI18n(root: Document | Element = document): void {
   for (const [attr, apply] of ATTRS) {
     const nodes = [...root.querySelectorAll(`[${attr}]`)];

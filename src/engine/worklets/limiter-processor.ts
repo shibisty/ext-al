@@ -1,6 +1,6 @@
 /**
- * AudioWorklet-обёртка над Limiter. Параметры приходят сообщением
- * {type:'params', params}; раз в окно уходит {type:'dynamics', grDb}.
+ * AudioWorklet wrapper around Limiter. Parameters arrive as a message
+ * {type:'params', params}; once per window it posts {type:'dynamics', grDb}.
  */
 import { METER_INTERVAL_MS } from '../../dsp/audio-config';
 import { LIMITER_PROCESSOR_NAME } from '../../shared/constants';

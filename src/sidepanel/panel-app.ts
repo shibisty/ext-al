@@ -1,10 +1,10 @@
 /**
- * Боковая панель: большой бегущий график (1 / 5 / 30 минут), текущие значения,
- * статистика по каждому видео и те же настройки, что в popup.
+ * Side panel: a large scrolling graph (1 / 5 / 30 minutes), current values,
+ * per-video statistics and the same settings as in the popup.
  *
- * Подключается к offscreen, пока обработка включена: состояние отслеживается по
- * storage.session (вместо опроса фона раз в 1.5 с, как раньше). Если порт оборвался,
- * а обработка ещё идёт, панель переподключается с паузой.
+ * Connects to the offscreen document while processing is on: the state is tracked via
+ * storage.session (instead of polling the background every 1.5 s as before). If the port drops
+ * while processing continues, the panel reconnects after a pause.
  */
 import { onLocaleChange, t } from '../shared/i18n';
 import type { BackgroundMessage, MeterFrameMsg, StateResponse } from '../shared/messages';
@@ -96,7 +96,7 @@ export async function startPanel(doc: Document = document): Promise<PanelApp> {
     renderConn();
   }
 
-  // ----- окно графика -----
+  // ----- graph window -----
   windows.addEventListener('click', (e) => {
     const button = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-s]');
     if (!button) return;
@@ -115,7 +115,7 @@ export async function startPanel(doc: Document = document): Promise<PanelApp> {
   });
 
   renderStats();
-  // Фон проверяет, что offscreen действительно жив (и чистит устаревшее состояние).
+  // The background checks that the offscreen document is really alive (and clears stale state).
   let initial: number | null = null;
   try {
     const state = (await chrome.runtime.sendMessage({

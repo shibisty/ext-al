@@ -10,7 +10,7 @@ const reading = (momentary: number, shortTerm = momentary): LoudnessReading => (
   lraLu: null,
 });
 
-/** Видео постоянной громкости `inLufs`, выровненное до `outLufs`, длительностью `seconds`. */
+/** A video of constant loudness `inLufs`, leveled to `outLufs`, lasting `seconds`. */
 function playVideo(stats: SessionStats, inLufs: number, outLufs: number, seconds: number, tp = -6): void {
   for (let i = 0; i < seconds * 10; i++) stats.push(reading(inLufs), reading(outLufs), outLufs - inLufs, tp);
 }
@@ -28,7 +28,7 @@ describe('SessionStats', () => {
     expect(v.outputLufs!).toBeCloseTo(-20, 1);
     expect(v.meanGainDb!).toBeCloseTo(10, 6);
     expect(v.peakTpDb).toBe(-6);
-    expect(snap.outputSpreadLu).toBeNull(); // видео одно
+    expect(snap.outputSpreadLu).toBeNull(); // only one video
   });
 
   it('archives finished videos and reports the spread of input vs output', () => {
@@ -41,7 +41,7 @@ describe('SessionStats', () => {
     const snap = s.snapshot();
     expect(snap.videos.map((v) => v.live)).toEqual([false, false, true]);
     expect(snap.videos.map((v) => v.index)).toEqual([1, 2, 3]);
-    // Разброс входа 18 LU, выхода около 0.4 LU: главная цифра проекта.
+    // Input spread 18 LU, output about 0.4 LU: the project's key number.
     expect(snap.inputSpreadLu!).toBeCloseTo(18, 0);
     expect(snap.outputSpreadLu!).toBeLessThan(0.6);
   });
@@ -50,7 +50,7 @@ describe('SessionStats', () => {
     const s = new SessionStats();
     playVideo(s, -25, -20, 20);
     s.start(200);
-    playVideo(s, -10, -20, 2); // обрывок
+    playVideo(s, -10, -20, 2); // a fragment
     s.start(220);
     playVideo(s, -25, -20, 20);
     const snap = s.snapshot();
@@ -62,7 +62,7 @@ describe('SessionStats', () => {
     const s = new SessionStats();
     playVideo(s, -30, -20, 20);
     s.start(200);
-    playVideo(s, -10, -10, 7); // 7 с: в списке есть, в разбросе нет
+    playVideo(s, -10, -10, 7); // 7 s: listed, but not in the spread
     const snap = s.snapshot();
     expect(snap.videos).toHaveLength(2);
     expect(snap.outputSpreadLu).toBeNull();

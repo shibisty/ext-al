@@ -34,7 +34,7 @@ describe('side panel', () => {
     expect($('#in-line').textContent).toBe('In:  M −31.0 · S −30.0 · P −30.4 LUFS · LRA 5.1 LU · TP −11.5');
     const rows = [...document.querySelectorAll('#videos tr')].map((r) => r.textContent);
     expect(rows[0]).toBe('#LengthInOutGain, dBLRA in → out');
-    expect(rows[1]).toBe('▶ 20:12−14.0−19.6−5.65.0 → 3.0'); // новые сверху
+    expect(rows[1]).toBe('▶ 20:12−14.0−19.6−5.65.0 → 3.0'); // newest first
     expect(document.querySelector('#videos tr.live')).not.toBeNull();
     await env.chrome.runtime.sendMessage({ target: 'background', type: 'stop' });
     await settle();

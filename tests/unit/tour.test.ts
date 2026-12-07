@@ -45,7 +45,7 @@ describe('tour', () => {
     expect(card()!.querySelector('.tour-next')!.textContent).toBe('Finish');
     key('ArrowLeft');
     expect(tour.index).toBe(0);
-    // Tab по кругу: next -> skip (back выключена) -> next
+    // Tab cycles: next -> skip (back is disabled) -> next
     key('Tab');
     expect(document.activeElement).toBe(card()!.querySelector('.tour-skip'));
     key('Tab');

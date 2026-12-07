@@ -1,15 +1,15 @@
 /**
- * Чистая логика детектора смены медиа (без DOM): классификация событий
- * и антидребезг. Вынесена отдельно, чтобы тестироваться в Node.
+ * Pure media-change detector logic (no DOM): event classification
+ * and debouncing. Kept separate so it can be tested in Node.
  */
 import type { MediaEventKind } from '../shared/types';
 
-/** DOM-событие <video>/<audio> -> событие для выравнивателя (или null). */
+/** <video>/<audio> DOM event -> leveler event (or null). */
 export function classifyMediaEvent(type: string): MediaEventKind | null {
   switch (type) {
-    case 'loadstart': // загружен новый источник
-    case 'emptied': //  источник сброшен (смена видео, реклама)
-    case 'yt-navigate-finish': // SPA-навигация YouTube
+    case 'loadstart': // a new source is loading
+    case 'emptied': //  source reset (video change, ad)
+    case 'yt-navigate-finish': // YouTube SPA navigation
       return 'new-media';
     case 'seeked':
       return 'seek';
@@ -18,7 +18,7 @@ export function classifyMediaEvent(type: string): MediaEventKind | null {
   }
 }
 
-/** Отправляет событие не чаще одного раза в `debounceMs` на каждый вид. */
+/** Emits an event at most once per `debounceMs` for each kind. */
 export function createReporter(
   send: (event: MediaEventKind) => void,
   now: () => number,

@@ -1,7 +1,7 @@
 /**
- * K-weighting по ITU-R BS.1770: high-shelf (~+4 дБ выше 1.5 кГц) и
- * high-pass RLB (~38 Гц). Коэффициенты считаются для любой частоты
- * дискретизации (формулы совпадают со стандартными значениями на 48 кГц).
+ * K-weighting per ITU-R BS.1770: a high shelf (~+4 dB above 1.5 kHz) and
+ * the RLB high-pass (~38 Hz). Coefficients are computed for any sample
+ * rate (the formulas reproduce the standard 48 kHz values).
  */
 
 export interface BiquadCoefficients {
@@ -18,7 +18,7 @@ export interface KWeightingCoefficients {
 }
 
 export function kWeightingCoefficients(sampleRate: number): KWeightingCoefficients {
-  // Ступень 1: high shelf.
+  // Stage 1: high shelf.
   const shelfF0 = 1681.974450955533;
   const shelfGainDb = 3.999843853973347;
   const shelfQ = 0.7071752369554196;
@@ -34,9 +34,9 @@ export function kWeightingCoefficients(sampleRate: number): KWeightingCoefficien
     a2: (1 - k1 / shelfQ + k1 * k1) / a0s,
   };
 
-  // Ступень 2: high-pass (RLB). Числитель [1, −2, 1] БЕЗ нормировки на a0 —
-  // так определено в BS.1770 (усиление на ВЧ ≈ +0.04 дБ) и так считают
-  // референсные измерители, поэтому наши значения совпадают с ними.
+  // Stage 2: high-pass (RLB). Numerator [1, −2, 1] WITHOUT normalising by a0 —
+  // that is how BS.1770 defines it (HF gain ≈ +0.04 dB) and how reference
+  // meters compute it, so our values match theirs.
   const hpF0 = 38.13547087602444;
   const hpQ = 0.5003270373238773;
   const k2 = Math.tan((Math.PI * hpF0) / sampleRate);
@@ -52,7 +52,7 @@ export function kWeightingCoefficients(sampleRate: number): KWeightingCoefficien
   return { shelf, highpass };
 }
 
-/** Biquad в транспонированной прямой форме II. Состояние — double. */
+/** Biquad, transposed direct form II. State in double precision. */
 export class Biquad {
   private z1 = 0;
   private z2 = 0;
@@ -67,10 +67,10 @@ export class Biquad {
   }
 }
 
-/** Вес канала для суммирования мощности (BS.1770). */
+/** Channel weight for power summation (BS.1770). */
 export function channelWeight(index: number, channelCount: number): number {
   if (channelCount >= 6) {
-    // Порядок 5.1: L R C LFE Ls Rs. LFE не учитывается, тыловые +1.5 дБ.
+    // 5.1 order: L R C LFE Ls Rs. LFE is ignored, surrounds get +1.5 dB.
     if (index === 3) return 0;
     if (index >= 4) return 1.41;
   }
@@ -84,8 +84,8 @@ interface ChannelFilter {
 }
 
 /**
- * Накопитель K-взвешенной мощности за окно. Не аллоцирует в push().
- * takePower() = Σ_c вес_c × (Σ x²_c / кадры) — «z» из BS.1770 для окна.
+ * Accumulator of K-weighted power over a window. No allocations in push().
+ * takePower() = Σ_c weight_c × (Σ x²_c / frames) — the BS.1770 “z” for the window.
  */
 export class KWeightingAccumulator {
   private readonly coefficients: KWeightingCoefficients;

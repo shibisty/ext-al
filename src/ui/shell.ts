@@ -1,10 +1,10 @@
 /**
- * Общая оболочка страниц интерфейса (popup, side panel, страница приветствия):
- *  - настройки интерфейса (тема, язык, доступность) применяются синхронно по зеркалу
- *    в localStorage, затем сверяются с chrome.storage.local и дальше синхронизируются
- *    между всеми открытыми страницами;
- *  - перевод статичной разметки (applyI18n) и снятие класса i18n-pending.
- * Элементы управления настройками — в prefs-form.ts.
+ * Shared shell of the interface pages (popup, side panel, welcome page):
+ *  - interface settings (theme, language, accessibility) are applied synchronously from the
+ *    localStorage mirror, then checked against chrome.storage.local and kept in sync
+ *    across all open pages;
+ *  - translation of static markup (applyI18n) and removal of the i18n-pending class.
+ * The controls for these settings are in prefs-form.ts.
  */
 import { applyI18n, browserLanguage, onLocaleChange, resolveLocale, setLocale } from '../shared/i18n';
 import type { UiPrefs } from '../shared/prefs';
@@ -13,9 +13,9 @@ import { applyAppearance, readPrefsMirror, writePrefsMirror } from './theme';
 
 export interface Shell {
   readonly prefs: UiPrefs;
-  /** Изменить и сохранить настройки (применяются сразу). */
+  /** Change and save the settings (applied at once). */
   setPrefs(next: UiPrefs): Promise<void>;
-  /** Подписка на любое изменение настроек (с этой или другой страницы). */
+  /** Subscribe to any settings change (from this or another page). */
   onChange(cb: (prefs: UiPrefs) => void): () => void;
 }
 
@@ -33,22 +33,22 @@ export async function startShell({ store = prefsStore(), doc = document }: Shell
     applyAppearance(next, doc);
     writePrefsMirror(next);
     setLocale(resolveLocale(next.lang, browserLanguage()));
-    applyI18n(doc); // и при первом вызове, когда язык не сменился
+    applyI18n(doc); // also on the first call, when the language has not changed
     for (const cb of listeners) cb(next);
   };
 
-  // Смена языка из любого места: переводим статичную разметку заново.
+  // Language change from anywhere: translate the static markup again.
   onLocaleChange(() => applyI18n(doc));
 
   apply(prefs);
   doc.documentElement.classList.remove('i18n-pending');
 
-  // Источник истины — chrome.storage.local; зеркало могло отстать (очистка, другой профиль).
+  // The source of truth is chrome.storage.local; the mirror may be stale (cleared, another profile).
   try {
     const stored = await store.load();
     if (JSON.stringify(stored) !== JSON.stringify(prefs)) apply(stored);
   } catch {
-    // storage недоступен — остаёмся на зеркале
+    // storage unavailable — stay with the mirror
   }
   store.watch((next) => {
     if (JSON.stringify(next) !== JSON.stringify(prefs)) apply(next);

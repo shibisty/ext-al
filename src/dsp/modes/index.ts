@@ -21,7 +21,7 @@ export function levelerParamsFor(mode: ModeConfig, targetLufs: number): LevelerP
   return { ...mode.leveler, targetLufs };
 }
 
-/** Параметры компрессора: порог привязан к цели. enabled = false — компрессор прозрачен. */
+/** Compressor parameters: the threshold is tied to the target. enabled = false — the compressor is transparent. */
 export function compressorParamsFor(mode: ModeConfig, targetLufs: number, enabled: boolean): CompressorParams {
   const c = mode.compressor;
   return {

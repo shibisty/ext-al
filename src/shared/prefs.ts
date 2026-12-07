@@ -1,17 +1,17 @@
 /**
- * Настройки интерфейса (не звука): тема, язык и доступность. Общие для всех страниц
- * расширения. Хранятся в chrome.storage.local (ключ `prefs`) и дублируются в
- * localStorage (ключ PREFS_MIRROR_KEY), чтобы theme-init.js успел применить их до
- * первой отрисовки.
+ * Interface settings (not audio): theme, language and accessibility. Shared by all
+ * extension pages. Stored in chrome.storage.local (key `prefs`) and mirrored to
+ * localStorage (key PREFS_MIRROR_KEY) so that theme-init.js can apply them before
+ * the first paint.
  */
 export const THEME_PREFS = ['system', 'light', 'dark'] as const;
 export const LANG_PREFS = ['auto', 'en', 'ru'] as const;
-/** Размер текста: 100 % / 115 % / 130 %. */
+/** Text size: 100 % / 115 % / 130 %. */
 export const TEXT_SIZE_PREFS = ['normal', 'large', 'larger'] as const;
 export const CONTRAST_PREFS = ['normal', 'high'] as const;
-/** Движение: как в системе (prefers-reduced-motion) / уменьшить / не ограничивать. */
+/** Motion: as in the system (prefers-reduced-motion) / reduce / unrestricted. */
 export const MOTION_PREFS = ['system', 'reduce', 'full'] as const;
-/** Цвета графика: обычные / различимые при нарушениях цветового зрения (Okabe–Ito). */
+/** Graph colours: standard / distinguishable with colour vision deficiency (Okabe–Ito). */
 export const PALETTE_PREFS = ['standard', 'cvd'] as const;
 
 export type ThemePref = (typeof THEME_PREFS)[number];
@@ -28,7 +28,7 @@ export interface UiPrefs {
   contrast: ContrastPref;
   motion: MotionPref;
   palette: PalettePref;
-  /** Озвучивать смену состояния выравнивателя экранному диктору (aria-live). */
+  /** Announce leveler state changes to screen readers (aria-live). */
   announce: boolean;
 }
 
@@ -42,10 +42,10 @@ export const DEFAULT_PREFS: UiPrefs = {
   announce: false,
 };
 
-/** Ключ зеркала в localStorage (его читает theme-init.ts). */
+/** localStorage mirror key (read by theme-init.ts). */
 export const PREFS_MIRROR_KEY = 'audio-leveler:prefs';
 
-/** Множитель размера текста для CSS (--scale) и подписей графика. */
+/** Text size multiplier for CSS (--scale) and graph labels. */
 export const TEXT_SCALE: Record<TextSizePref, number> = { normal: 1, large: 1.15, larger: 1.3 };
 
 function pick<T extends string>(allowed: readonly T[], value: unknown, fallback: T): T {
@@ -65,11 +65,11 @@ export function normalizePrefs(value: unknown): UiPrefs {
   };
 }
 
-/** Состояние первого знакомства: пройдены ли настройки доступности и тур. */
+/** First-run state: whether the accessibility settings and the tour have been completed. */
 export interface OnboardingState {
-  /** Мастер первого запуска (доступность → тур → готово) пройден или пропущен. */
+  /** The first-run wizard (accessibility → tour → ready) was completed or skipped. */
   welcomeDone: boolean;
-  /** Тур по окну расширения пройден или пропущен. */
+  /** The tour of the extension window was completed or skipped. */
   tourDone: boolean;
 }
 

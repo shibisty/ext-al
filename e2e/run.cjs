@@ -1,13 +1,13 @@
 /**
- * Браузерные (Chromium) тесты: настройки (ползунок + поле LUFS), график на Canvas
- * и сквозная проверка настоящего AudioEngine с настоящими AudioWorklet-процессорами.
+ * Browser (Chromium) tests: settings (slider + LUFS field), the Canvas graph
+ * and an end-to-end check of the real AudioEngine with the real AudioWorklet processors.
  *
- *   npm run e2e           # ≈ 1–2 минуты (сквозной тест идёт в реальном времени)
+ *   npm run e2e           # ≈ 1–2 minutes (the end-to-end test runs in real time)
  *
- * Браузер: установленный Google Chrome (channel 'chrome') или путь из CHROME_PATH.
+ * Browser: the installed Google Chrome (channel 'chrome') or the path from CHROME_PATH.
  *
- * Скриншоты и логи — в e2e/.out/. API расширения (chrome.*) здесь не нужны:
- * движку достаточно chrome.runtime.getURL, он подставляется в pages/engine.html.
+ * Screenshots and logs go to e2e/.out/. Extension APIs (chrome.*) are not needed here:
+ * the engine only needs chrome.runtime.getURL, which pages/engine.html provides.
  */
 const fs = require('node:fs');
 const http = require('node:http');
@@ -29,7 +29,7 @@ async function bundle() {
   const common = { bundle: true, target: 'es2022', logLevel: 'warning' };
   await build({ ...common, entryPoints: [path.join(__dirname, 'entries/ui-entry.ts')], format: 'iife', outfile: path.join(www, 'ui.js') });
   await build({ ...common, entryPoints: [path.join(__dirname, 'entries/engine-entry.ts')], format: 'iife', outfile: path.join(www, 'engine.js') });
-  // Тот же состав, что и в vite.worklet.config.ts: один файл без import.
+  // Same contents as the worklet build in build/extension-plugin.ts: one file without imports.
   await build({ ...common, entryPoints: [path.join(root, 'src/engine/worklets/index.ts')], format: 'esm', outfile: path.join(www, 'audio-processors.js') });
 
   const worklet = fs.readFileSync(path.join(www, 'audio-processors.js'), 'utf8');
@@ -59,8 +59,8 @@ function serve() {
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch({ ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }), args: ['--autoplay-policy=no-user-gesture-required'] });
 
-  const only = process.argv[2]; // например: node e2e/run.cjs controls
-  // soak идёт ≈ 3 минуты, поэтому запускается только явно: node e2e/run.cjs soak
+  const only = process.argv[2]; // e.g.: node e2e/run.cjs controls
+  // soak takes ≈ 3 minutes, so it only runs when asked for: node e2e/run.cjs soak
   const suites = (only ? [only] : ['controls', 'graph', 'engine']);
   let failed = 0;
   for (const name of suites) {

@@ -1,12 +1,12 @@
 /**
- * Ядро сессии: вся логика обработки, не зависящая от Web Audio.
+ * Session core: all processing logic that does not depend on Web Audio.
  *
- *   сырые измерения из worklet (вход / выход, раз в 100 мс)
- *     -> громкость (LUFS, LRA) -> Program Leveler -> усиление
- *     -> история для графика, события, статистика по видео
+ *   raw measurements from the worklet (input / output, every 100 ms)
+ *     -> loudness (LUFS, LRA) -> Program Leveler -> gain
+ *     -> graph history, events, per-video statistics
  *
- * AudioEngine отвечает только за AudioContext и граф узлов; всё остальное здесь,
- * поэтому ядро можно гонять в Node на часах синтетического звука (тесты и soak).
+ * AudioEngine only owns the AudioContext and the node graph; everything else is here,
+ * so the core can run in Node on hours of synthetic audio (tests and soak).
  */
 import { compressorParamsFor, getModeConfig, levelerParamsFor, limiterParamsFor } from './modes';
 import type { CompressorParams } from './processing/compressor';
@@ -33,9 +33,9 @@ import { METER_INTERVAL_MS, SILENCE_DB } from './audio-config';
 import { ProgramLeveler } from './processing/program-leveler';
 
 const BLOCK_S = METER_INTERVAL_MS / 1000;
-/** Статистика по видео уходит раз в секунду (10 отсчётов). */
+/** Per-video statistics are sent once a second (every 10 samples). */
 const STATS_EVERY_TICKS = 10;
-/** Не чаще одного маркера лимитера за 2 секунды и только при заметном снижении. */
+/** At most one limiter marker per 2 seconds, and only for a noticeable reduction. */
 const LIMITER_EVENT_MIN_TICKS = 20;
 const LIMITER_EVENT_MIN_DB = 1;
 const MAX_EVENTS = 500;
@@ -52,7 +52,7 @@ const SILENT: MeterReading = {
   },
 };
 
-/** Всё, что нужно клиенту, подключившемуся посреди сессии. */
+/** Everything a client joining mid-session needs. */
 export interface HistoryPayload {
   snapshot: HistorySnapshot;
   events: ChartEvent[];
@@ -65,7 +65,7 @@ export interface DynamicsParams {
 }
 
 export interface SessionCoreHooks {
-  /** Применить усиление (дБ) к графу. Вызывается на каждом входном отсчёте. */
+  /** Apply the gain (dB) to the graph. Called on every input sample. */
   setGainDb(db: number): void;
 }
 
@@ -96,11 +96,11 @@ export class SessionCore {
     this.inputLoudness = this.createInputMeter();
   }
 
-  /** Начало сессии: всё с нуля. Включение посреди видео = новое видео (fast-lock). */
+  /** Session start: everything from scratch. Turning on mid-video = a new video (fast-lock). */
   begin(settings: Settings): void {
     this.settings = settings;
     this.leveler = this.createLeveler();
-    // Без fast-lock громкость подтягивалась бы с постоянной времени 15–20 с.
+    // Without fast-lock the loudness would converge with a 15–20 s time constant.
     this.leveler.notify('new-media');
     this.programWindowS = getModeConfig(settings.mode).programWindowS;
     this.inputLoudness = this.createInputMeter();
@@ -120,19 +120,19 @@ export class SessionCore {
     this.dynamics.limiterGrDb = 0;
   }
 
-  /** Параметры компрессора и лимитера для текущих настроек. */
+  /** Compressor and limiter parameters for the current settings. */
   dynamicsParams(): DynamicsParams {
     const s = this.settings;
     const mode = getModeConfig(s.mode);
     return {
       compressor: compressorParamsFor(mode, s.targetLufs, !s.bypass),
-      // Лимитер остаётся защитой слуха при bypass с подгонкой громкости;
-      // в «чистом» bypass звук отдаётся как есть.
+      // The limiter stays as hearing protection in bypass with loudness matching;
+      // in “pure” bypass the audio is passed through as is.
       limiter: limiterParamsFor(mode, !s.bypass || s.bypassMatch),
     };
   }
 
-  /** Применить новые настройки (можно вызывать в любой момент). */
+  /** Apply new settings (can be called at any time). */
   setSettings(settings: Settings): void {
     const previous = this.settings;
     this.settings = settings;
@@ -141,18 +141,18 @@ export class SessionCore {
     this.leveler.setParams(levelerParamsFor(mode, settings.targetLufs));
     this.leveler.setBypass(settings.bypass, settings.bypassMatch);
 
-    // Окно программной громкости зависит от режима: измеритель пересоздаём.
+    // The program loudness window depends on the mode: recreate the meter.
     if (mode.programWindowS !== this.programWindowS || previous.mode !== settings.mode) {
       this.programWindowS = mode.programWindowS;
       this.inputLoudness = this.createInputMeter();
     }
   }
 
-  /** Событие со страницы: смена видео / перемотка. */
+  /** Event from the page: video change / seek. */
   notifyMedia(event: MediaEventKind): void {
     if (event === 'new-media') {
-      // Измерения предыдущего видео к новому не относятся. Измеритель выхода
-      // сбросится позже, когда закончится разгон усиления (см. takeMeterReset).
+      // Measurements of the previous video do not apply to the new one. The output meter
+      // is reset later, when the gain ramp-up ends (see takeMeterReset).
       this.inputLoudness.reset();
       this.stats.start(this.tick);
     }
@@ -160,7 +160,7 @@ export class SessionCore {
     this.leveler.notify(event);
   }
 
-  /** Сырое измерение ДО обработки (раз в 100 мс). Ведёт выравниватель. */
+  /** Raw measurement BEFORE processing (every 100 ms). Drives the leveler. */
   onInput(raw: RawMeterReading): void {
     const reading: MeterReading = {
       rmsDb: raw.rmsDb,
@@ -168,18 +168,18 @@ export class SessionCore {
       truePeakDb: raw.truePeakDb,
       loudness: this.inputLoudness.push(raw.kPower),
     };
-    // Основной контур feed-forward по входу; подстройка — по выходу.
+    // The main loop is feed-forward on the input; the trim works on the output.
     this.lastLeveler = this.leveler.update(reading.loudness, BLOCK_S, this.lastOutputProgram);
     this.hooks.setGainDb(this.lastLeveler.gainDb);
     if (this.leveler.takeMeterReset()) {
-      // Разгон усиления закончился: копим громкость выхода заново, без разгона.
+      // Gain ramp-up is over: start accumulating output loudness afresh, without the ramp.
       this.outputLoudness.reset();
       this.lastOutputProgram = null;
     }
     this.lastInput = reading;
   }
 
-  /** Сырое измерение ПОСЛЕ обработки. Пишет историю и статистику, возвращает кадр. */
+  /** Raw measurement AFTER processing. Writes history and statistics, returns a frame. */
   onOutput(raw: RawMeterReading): MeterSnapshot {
     const output: MeterReading = {
       rmsDb: raw.rmsDb,
@@ -196,22 +196,22 @@ export class SessionCore {
     else this.dynamics.limiterGrDb = grDb;
   }
 
-  /** История и статистика для клиента, подключившегося к идущей сессии. */
+  /** History and statistics for a client joining a running session. */
   getHistory(): HistoryPayload {
     return { snapshot: this.history.toSnapshot(), events: [...this.events], stats: this.stats.snapshot() };
   }
 
-  /** Номер следующего 100-мс отсчёта. */
+  /** Index of the next 100 ms sample. */
   get currentTick(): number {
     return this.tick;
   }
 
-  /** Только статистика по видео (без копирования истории). */
+  /** Per-video statistics only (without copying the history). */
   statsSnapshot(): SessionStatsSnapshot {
     return this.stats.snapshot();
   }
 
-  /** Диагностика для тестов: размеры внутренних структур. */
+  /** Diagnostics for tests: sizes of internal structures. */
   diagnostics(): { historyLength: number; events: number; videos: number; trimDb: number; tick: number } {
     return {
       historyLength: this.history.length,
@@ -222,7 +222,7 @@ export class SessionCore {
     };
   }
 
-  // ---------- внутреннее ----------
+  // ---------- internals ----------
 
   private recordFrame(input: MeterReading, output: MeterReading): MeterSnapshot {
     const tick = this.tick++;

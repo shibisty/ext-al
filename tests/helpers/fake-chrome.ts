@@ -1,10 +1,10 @@
 /**
- * Подделка нужной части chrome.* для тестов интерфейса и фона.
+ * Fake of the needed part of chrome.* for interface and background tests.
  *
- * storage.local / storage.session ведут себя как настоящие: onChanged приходит
- * асинхронно (после записи), у каждой области свой onChanged. Сообщения и порты
- * сериализуют данные через JSON, как настоящий Chrome. Порты — пары,
- * у которых disconnect() на одной стороне вызывает onDisconnect на другой.
+ * storage.local / storage.session behave like the real ones: onChanged arrives
+ * asynchronously (after the write), each area has its own onChanged. Messages and ports
+ * serialise data through JSON, like real Chrome. Ports come in pairs
+ * where disconnect() on one side fires onDisconnect on the other.
  */
 import type { StorageAreaLike } from '../../src/shared/storage';
 
@@ -29,7 +29,7 @@ export class FakeEvent<A extends unknown[]> {
 export class FakeStorageArea implements StorageAreaLike {
   readonly data: Record<string, unknown> = {};
   readonly onChanged = new FakeEvent<[Changes]>();
-  /** Все записи по порядку — удобно проверять, кто что писал. */
+  /** All writes in order — handy for checking who wrote what. */
   readonly writes: Record<string, unknown>[] = [];
 
   async get(key: string): Promise<Record<string, unknown>> {
@@ -74,7 +74,7 @@ export class FakePort {
   postMessage(msg: unknown): void {
     if (!this.connected) throw new Error('Attempting to use a disconnected port object');
     this.sent.push(msg);
-    // Как в Chrome: сообщения расширения проходят через JSON (Float32Array -> объект, NaN -> null).
+    // As in Chrome: extension messages go through JSON (Float32Array -> object, NaN -> null).
     const copy: unknown = JSON.parse(JSON.stringify(msg));
     queueMicrotask(() => this.other.connected && this.other.onMessage.emit(copy));
   }
@@ -96,12 +96,12 @@ export class FakePort {
 }
 
 export interface FakeChromeOptions {
-  /** id активной вкладки для tabs.query; null — вкладки нет. */
+  /** Active tab id for tabs.query; null — no tab. */
   activeTabId?: number | null;
   uiLanguage?: string;
-  /** Обработчик runtime.sendMessage (фон). */
+  /** runtime.sendMessage handler (the background). */
   onMessage?: (msg: unknown) => unknown;
-  /** Порт со стороны offscreen для runtime.connect; без него порт сразу отключается. */
+  /** Offscreen-side port for runtime.connect; without it the port disconnects at once. */
   onConnect?: (port: FakePort) => void;
 }
 
@@ -130,7 +130,7 @@ export function createFakeChrome(options: FakeChromeOptions = {}) {
         const [client, server] = FakePort.pair(name);
         ports.push(client);
         if (opts.onConnect) opts.onConnect(server);
-        else server.disconnect(); // никто не слушает: порт сразу закрывается
+        else server.disconnect(); // nobody is listening: the port closes at once
         return client;
       },
     },
@@ -149,7 +149,7 @@ export function createFakeChrome(options: FakeChromeOptions = {}) {
     i18n: {
       getUILanguage: () => opts.uiLanguage,
     },
-    /** Порты, открытые клиентами (popup / side panel). */
+    /** Ports opened by clients (popup / side panel). */
     ports,
     options: opts,
   };
@@ -162,5 +162,5 @@ export function installFakeChrome(fake: FakeChrome): void {
   (globalThis as unknown as { chrome: unknown }).chrome = fake;
 }
 
-/** Дать отработать таймерам/микрозадачам (onChanged приходит через setTimeout 0). */
+/** Let timers/microtasks run (onChanged arrives via setTimeout 0). */
 export const flush = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));

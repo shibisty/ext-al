@@ -1,12 +1,12 @@
 /**
- * Элементы управления настройками интерфейса.
+ * Controls for the interface settings.
  *
- *  compact — строка выпадающих списков внизу popup и боковой панели (тема, язык);
- *  full    — полная форма доступности на странице приветствия / настроек: группы
- *            переключателей <fieldset> с пояснениями, всё применяется сразу.
+ *  compact — a row of drop-downs at the bottom of the popup and side panel (theme, language);
+ *  full    — the full accessibility form on the welcome / settings page: groups of
+ *            <fieldset> radio buttons with explanations, everything applies at once.
  *
- * При смене языка форма пересобирается (фокус возвращается на тот же элемент),
- * при изменении настроек с другой страницы — только отмечаются новые значения.
+ * On a language change the form is rebuilt (focus returns to the same control);
+ * on a settings change from another page only the new values are checked.
  */
 import { LOCALE_NAMES, onLocaleChange, t, type I18nKey } from '../shared/i18n';
 import {
@@ -154,7 +154,7 @@ export function mountPrefsForm(box: HTMLElement, shell: Shell, { variant, fields
   }
 
   function build(): void {
-    // Пересборка (смена языка) не должна терять фокус клавиатуры.
+    // A rebuild (language change) must not lose keyboard focus.
     const active = box.ownerDocument.activeElement;
     const focusKey =
       active instanceof HTMLInputElement || active instanceof HTMLSelectElement

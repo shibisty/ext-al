@@ -1,8 +1,8 @@
 /**
- * Итоги по каждому видео сессии: интегральная громкость и LRA на входе и
- * на выходе, среднее усиление, максимальный true peak. Видео — это сегмент
- * между событиями new-media. Главная цифра проекта — разброс громкости выхода
- * между видео (цель ±1–2 LU) в сравнении с разбросом входа.
+ * Per-video totals for the session: integrated loudness and LRA at the input and
+ * output, mean gain, maximum true peak. A video is the segment between
+ * new-media events. The project's key number is the spread of output loudness
+ * between videos (target ±1–2 LU) compared with the spread at the input.
  */
 import type { LoudnessReading, SessionStatsSnapshot, VideoStats } from '../../shared/types';
 import { SILENCE_DB } from '../audio-config';
@@ -10,9 +10,9 @@ import { lufsToPower } from './loudness-gate';
 import { LoudnessHistogram } from './loudness-histogram';
 import { TICKS_PER_SECOND } from './history-buffer';
 
-/** Короче этого сегмент не сохраняется (всплески событий, обрывки рекламы). */
+/** Segments shorter than this are not kept (event bursts, ad fragments). */
 const MIN_ARCHIVE_TICKS = 5 * TICKS_PER_SECOND;
-/** Для разброса учитываются видео не короче этого, с. */
+/** Only videos at least this long count towards the spread, s. */
 const MIN_SPREAD_S = 10;
 const MOMENTARY_TICKS = 4;
 const SHORT_TERM_TICKS = 30;
@@ -58,18 +58,18 @@ export class SessionStats {
     this.current = this.createSegment(0);
   }
 
-  /** Начать новое видео. Предыдущее архивируется, если оно не короче 5 с. */
+  /** Start a new video. The previous one is archived if it is at least 5 s long. */
   start(tick: number): void {
     if (this.current.ticks >= MIN_ARCHIVE_TICKS) {
       this.archive.push(summarize(this.current, false));
       if (this.archive.length > this.maxVideos) this.archive.shift();
     } else {
-      this.nextIndex = this.current.index; // обрывок: номер переиспользуем
+      this.nextIndex = this.current.index; // a fragment: reuse its number
     }
     this.current = this.createSegment(tick);
   }
 
-  /** Один 100-мс отсчёт. */
+  /** One 100 ms sample. */
   push(input: LoudnessReading, output: LoudnessReading, gainDb: number, outputTruePeakDb: number): void {
     const seg = this.current;
     seg.ticks++;
@@ -81,7 +81,7 @@ export class SessionStats {
       seg.inShort.add(lufsToPower(input.shortTermLufs));
       seg.outShort.add(lufsToPower(output.shortTermLufs));
     }
-    // Среднее усиление считаем только на звучащих участках.
+    // Mean gain is computed over audible stretches only.
     if (input.momentaryLufs > SILENCE_DB + 30) {
       seg.gainSum += gainDb;
       seg.gainCount++;

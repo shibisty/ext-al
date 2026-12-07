@@ -1,7 +1,7 @@
 /**
- * Озвучивание смены состояния выравнивателя экранному диктору (aria-live="polite").
- * Включается настройкой «Озвучивать…»; не чаще раза в COOLDOWN_MS, последнее
- * изменение за время паузы не теряется — оно прозвучит после неё.
+ * Announces leveler state changes to screen readers (aria-live="polite").
+ * Enabled by the “Announce…” setting; at most once per COOLDOWN_MS, and the last
+ * change during the pause is not lost — it is spoken after the pause.
  */
 import { t } from '../shared/i18n';
 import type { UiPrefs } from '../shared/prefs';
@@ -35,7 +35,7 @@ export function createAnnouncer(region: HTMLElement, prefs: () => UiPrefs, now: 
 
   return {
     update(state) {
-      if (spoken === null && current === null) spoken = state; // первое состояние не объявляем
+      if (spoken === null && current === null) spoken = state; // the first state is not announced
       current = state;
       if (!timer) speak();
     },

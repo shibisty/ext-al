@@ -1,9 +1,9 @@
 import { BASE_TUNING, type ModeConfig } from './mode-config';
 
 /**
- * Ночной режим: громкие выбросы сжимаются заметнее, тихое подтягивается общим
- * подъёмом, потолок пиков низкий (−6 dBTP), гашение громкого быстрое.
- * Замер на синтетике: ≈ 50–65% исходного LRA.
+ * Night mode: loud excursions are compressed harder, quiet parts are lifted by the overall
+ * gain, the peak ceiling is low (−6 dBTP), loud sounds are tamed quickly.
+ * Measured on synthetic audio: ≈ 50–65% of the original LRA.
  */
 export const NIGHT_MODE: ModeConfig = {
   id: 'night',

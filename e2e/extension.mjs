@@ -1,16 +1,16 @@
 /**
- * Сквозной тест собранного расширения в настоящем Chrome:
- *   npm run e2e:ext            (Google Chrome из системы или CHROME_PATH)
+ * End-to-end test of the built extension in real Chrome:
+ *   npm run e2e:ext            (system Google Chrome or CHROME_PATH)
  *
- * 1. Собирает dist/ и загружает его как распакованное расширение.
- * 2. Popup (открыт как вкладка): язык по умолчанию, переключение языка и темы,
- *    тема переживает перезагрузку (theme-init), цвета действительно тёмные/светлые.
- * 3. Настоящий захват: тестовая страница играет тон −30 dBFS; фон получает streamId
- *    (флаг --allowlisted-extension-id заменяет клик по иконке), offscreen запускает
- *    AudioWorklet-конвейер, боковая панель (тоже вкладкой) подключается сама и
- *    показывает живые кадры, таблицу по видео и график.
- * 4. Синхронизация настроек panel → popup, остановка, отсутствие ошибок в консоли.
- * Скриншоты — в e2e/.out/ext-*.png.
+ * 1. Builds dist/ and loads it as an unpacked extension.
+ * 2. Popup (opened as a tab): default language, switching language and theme,
+ *    the theme survives a reload (theme-init), colours really are dark/light.
+ * 3. Real capture: a test page plays a −30 dBFS tone; the background gets a streamId
+ *    (the --allowlisted-extension-id flag replaces the icon click), the offscreen document starts
+ *    the AudioWorklet pipeline, the side panel (also as a tab) connects by itself and
+ *    shows live frames, the per-video table and the graph.
+ * 4. Settings sync panel → popup, stopping, no console errors.
+ * Screenshots go to e2e/.out/ext-*.png.
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -48,13 +48,13 @@ async function waitFor(fn, timeoutMs = 10_000, stepMs = 100) {
   }
 }
 
-/** ID распакованного расширения: sha256 абсолютного пути, первые 32 hex-символа → a…p. */
+/** Unpacked extension ID: sha256 of the absolute path, first 32 hex digits → a…p. */
 function extensionId(dir) {
   const hex = crypto.createHash('sha256').update(dir).digest('hex').slice(0, 32);
   return [...hex].map((c) => String.fromCharCode(97 + parseInt(c, 16))).join('');
 }
 
-/** WAV: 1 кГц, −30 dBFS, моно 48 кГц. */
+/** WAV: 1 kHz, −30 dBFS, mono 48 kHz. */
 function toneWav(seconds = 30, amplitude = 10 ** (-30 / 20) * Math.SQRT2) {
   const rate = 48000;
   const n = rate * seconds;
@@ -115,7 +115,7 @@ const bg = (page) =>
   const ctx = await chromium.launchPersistentContext(profile, {
     ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
     headless: process.env.HEADED ? false : true,
-    // Playwright по умолчанию добавляет --mute-audio: с ним захват вкладки получает тишину.
+    // Playwright adds --mute-audio by default: with it, tab capture gets silence.
     ignoreDefaultArgs: ['--mute-audio'],
     locale: 'en-US',
     viewport: { width: 360, height: 760 },
@@ -135,7 +135,7 @@ const bg = (page) =>
     check('extension id', realId === id, `${realId} vs ${id}`);
     const url = (p) => `chrome-extension://${realId}/${p}`;
 
-    // ---------- первая установка: доступность -> тур -> готово ----------
+    // ---------- first install: accessibility -> tour -> ready ----------
     const welcome =
       ctx.pages().find((p) => p.url().includes('/welcome/')) ??
       (await ctx.waitForEvent('page', { predicate: (p) => p.url().includes('/welcome/'), timeout: 10_000 }).catch(() => null));
@@ -175,7 +175,7 @@ const bg = (page) =>
       check('tour: demo data is labelled and live', inFrame?.demo === true && /^Gain/.test(inFrame?.leveler ?? ''), JSON.stringify(inFrame));
       for (let i = 0; i < 4; i++) await frame.locator('.tour-next').click();
       await welcome.screenshot({ path: path.join(outDir, 'ext-welcome-tour.png'), fullPage: true });
-      // остаток — клавиатурой
+      // the rest — by keyboard
       for (let i = 0; i < 6; i++) await frame.locator('.tour-card').press('ArrowRight');
       await waitFor(async () => (await welcome.textContent('#tour-status')) === 'Tour finished.', 3000);
       check('tour: finished by keyboard and reported to the page', (await welcome.textContent('#tour-status')) === 'Tour finished.');
@@ -183,13 +183,13 @@ const bg = (page) =>
       check('welcome: summary step', await welcome.isVisible('#step-done'));
       const ob = await welcome.evaluate(() => chrome.storage.local.get('onboarding'));
       check('onboarding stored', ob.onboarding?.welcomeDone === true && ob.onboarding?.tourDone === true, JSON.stringify(ob));
-      // дальше проверяем остальное с настройками по умолчанию
+      // the remaining checks run with default settings
       await welcome.evaluate(() => chrome.storage.local.remove('prefs'));
       await welcome.evaluate(() => localStorage.clear());
       await welcome.close();
     }
 
-    // ---------- popup: язык и тема ----------
+    // ---------- popup: language and theme ----------
     const popup = await ctx.newPage();
     watchConsole(popup, 'popup');
     await popup.goto(url('popup/index.html'));
@@ -208,7 +208,7 @@ const bg = (page) =>
     check('popup: Russian prefs labels', (await popup.textContent('.prefs')).includes('Тема'));
     await popup.screenshot({ path: path.join(outDir, 'ext-popup-dark-ru.png'), fullPage: true });
 
-    // перезагрузка: тема из зеркала ставится до приложения, язык из storage
+    // reload: the theme from the mirror is applied before the app, the language from storage
     await popup.reload();
     await popup.waitForSelector('.controls select');
     check('popup: dark after reload', (await popup.getAttribute('html', 'data-theme')) === 'dark');
@@ -216,7 +216,7 @@ const bg = (page) =>
     const stored = await popup.evaluate(() => chrome.storage.local.get('prefs'));
     check('popup: prefs stored', stored.prefs?.theme === 'dark' && stored.prefs?.lang === 'ru', JSON.stringify(stored));
 
-    // ---------- настоящий захват ----------
+    // ---------- real capture ----------
     const tone = await ctx.newPage();
     watchConsole(tone, 'tone');
     await tone.goto(`${base}/`);
@@ -228,7 +228,7 @@ const bg = (page) =>
     const start = await popup.evaluate(async () => {
       const me = await chrome.tabs.getCurrent();
       const tabs = await chrome.tabs.query({});
-      // вкладка с тоном — последняя открытая, не сам popup
+      // the tone tab is the last one opened, not the popup itself
       const target = tabs.filter((t) => t.id !== me.id).at(-1);
       const streamId = await new Promise((res, rej) =>
         chrome.tabCapture.getMediaStreamId({ targetTabId: target.id }, (sid) =>
@@ -251,7 +251,7 @@ const bg = (page) =>
     await waitFor(async () => (await popup.textContent('#status')).includes('другой вкладке'), 3000);
     check('popup: sees processing in the other tab', (await popup.textContent('#status')).includes('другой вкладке'), await popup.textContent('#status'));
 
-    // ---------- боковая панель ----------
+    // ---------- side panel ----------
     const panel = await ctx.newPage();
     watchConsole(panel, 'panel');
     await panel.setViewportSize({ width: 420, height: 900 });
@@ -263,14 +263,14 @@ const bg = (page) =>
       return t && t.startsWith('Вход:') && !t.includes('S —');
     }, 12_000);
     check('panel: live input loudness', Boolean(live), await panel.textContent('#in-line'));
-    // Short-term — окно 3 с: ждём, пока оно заполнится тоном.
+    // Short-term is a 3 s window: wait until it is filled with the tone.
     await sleep(3500);
     const inS = await panel.evaluate(() => {
       const m = /S (−?\d+\.\d)/.exec(document.querySelector('#in-line').textContent);
       return m ? Number(m[1].replace('−', '-')) : NaN;
     });
-    // Синус −30 dBFS RMS на 1 кГц ≈ −30 LUFS на канал (K-weighting +0.7 дБ, −0.691 по BS.1770);
-    // захват вкладки стерео, моно-источник есть в обоих каналах → сумма +3 дБ ≈ −27 LUFS.
+    // A −30 dBFS RMS sine at 1 kHz ≈ −30 LUFS per channel (K-weighting +0.7 dB, −0.691 per BS.1770);
+    // tab capture is stereo, the mono source is in both channels → sum +3 dB ≈ −27 LUFS.
     check('panel: input ≈ −27 LUFS (stereo −30 dBFS tone)', Math.abs(inS - -27) < 0.7, String(inS));
     check('panel: leveler line', (await panel.textContent('#leveler')).startsWith('Усиление'), await panel.textContent('#leveler'));
     await waitFor(async () => (await panel.locator('#videos tr').count()) >= 2, 5000);
@@ -285,7 +285,7 @@ const bg = (page) =>
     check('panel: graph painted', painted > 1000, String(painted));
     await panel.screenshot({ path: path.join(outDir, 'ext-panel-dark-ru.png'), fullPage: true });
 
-    // язык и тема на лету — в обеих страницах
+    // language and theme on the fly — in both pages
     await panel.selectOption('.pref-lang', 'en');
     await panel.selectOption('.pref-theme', 'light');
     check('panel: English live', (await panel.textContent('#conn')) === 'connected');
@@ -296,7 +296,7 @@ const bg = (page) =>
     await sleep(1200);
     await panel.screenshot({ path: path.join(outDir, 'ext-panel-light-en.png'), fullPage: true });
 
-    // настройки: пресет в панели → popup
+    // settings: preset in the panel → popup
     await panel.click('button.preset:has-text("−14")');
     await waitFor(async () => (await popup.inputValue('.target-text')) === '-14', 3000);
     check('settings sync panel → popup', (await popup.inputValue('.target-text')) === '-14', await popup.inputValue('.target-text'));
@@ -306,7 +306,7 @@ const bg = (page) =>
     }, 3000);
     check('panel: output line in English', Boolean(targetShown));
 
-    // ---------- стоп ----------
+    // ---------- stop ----------
     await popup.evaluate(() => chrome.runtime.sendMessage({ target: 'background', type: 'stop' }));
     const off = await waitFor(async () => (await panel.textContent('#conn')).startsWith('processing is off'), 5000);
     check('panel: off after stop', Boolean(off), await panel.textContent('#conn'));

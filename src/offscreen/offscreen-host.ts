@@ -1,10 +1,10 @@
 /**
- * Логика offscreen document без привязки к chrome.*: старт / стоп захвата и движка,
- * раздача кадров измерений подключённым клиентам (popup, side panel), применение
- * настроек, пришедших по порту.
+ * Offscreen document logic without chrome.* dependencies: capture and engine start / stop,
+ * distributing measurement frames to connected clients (popup, side panel), applying
+ * settings received over the port.
  *
- * Захват вкладки отключает её звук у пользователя, поэтому обработанный сигнал
- * всегда возвращается на destination (см. engine/audio-graph.ts).
+ * Capturing a tab mutes it for the user, so the processed signal
+ * is always routed back to the destination (see engine/audio-graph.ts).
  */
 import type { OffscreenMessage, Result } from '../shared/messages';
 import { encodeHistory, isPortSettingsMsg, toFrame } from '../shared/messages';
@@ -15,7 +15,7 @@ import { normalizeSettings } from '../shared/settings';
 import type { MediaEventKind, MeterSnapshot, Settings } from '../shared/types';
 import type { HistoryPayload } from '../dsp/session-core';
 
-/** Нужное подмножество AudioEngine. */
+/** The subset of AudioEngine that is needed. */
 export interface EngineLike {
   start(stream: MediaStream, onSnapshot: (snapshot: MeterSnapshot) => void, settings: Settings): Promise<void>;
   stop(): Promise<void>;
@@ -24,7 +24,7 @@ export interface EngineLike {
   getHistory(): HistoryPayload | null;
 }
 
-/** Нужное подмножество chrome.runtime.Port. */
+/** The subset of chrome.runtime.Port that is needed. */
 export interface PortLike {
   postMessage(msg: unknown): void;
   onMessage: { addListener(cb: (msg: unknown) => void): void };
@@ -34,7 +34,7 @@ export interface PortLike {
 export interface OffscreenDeps {
   engine: EngineLike;
   capture(streamId: string): Promise<MediaStream>;
-  /** Треки захвата завершились (вкладка закрыта / перезагружена) — сообщить фону. */
+  /** Capture tracks ended (tab closed / reloaded) — tell the background. */
   onCaptureEnded(tabId: number): void;
 }
 
@@ -45,11 +45,11 @@ export interface OffscreenHost {
 }
 
 export function createOffscreenHost({ engine, capture, onCaptureEnded }: OffscreenDeps): OffscreenHost {
-  /** start / stop по очереди: иначе поток от первого start() потерялся бы (треки не остановлены). */
+  /** start / stop in turn: otherwise the stream from the first start() would leak (tracks not stopped). */
   const serial = createSerialQueue();
   const ports = new Set<PortLike>();
   let stream: MediaStream | null = null;
-  /** Растёт с каждым start(): «ended» от старого потока не должен останавливать новый. */
+  /** Increments on every start(): “ended” from an old stream must not stop the new one. */
   let generation = 0;
 
   function broadcast(snapshot: MeterSnapshot): void {
@@ -59,7 +59,7 @@ export function createOffscreenHost({ engine, capture, onCaptureEnded }: Offscre
       try {
         port.postMessage(frame);
       } catch {
-        ports.delete(port); // порт уже закрыт, onDisconnect придёт позже
+        ports.delete(port); // port already closed, onDisconnect will come later
       }
     }
   }
@@ -108,12 +108,12 @@ export function createOffscreenHost({ engine, capture, onCaptureEnded }: Offscre
     },
     attachPort(port) {
       ports.add(port);
-      // Новому клиенту сразу отдаём историю: график не начинается с пустого места.
+      // Give a new client the history right away: the graph does not start from scratch.
       const history = engine.getHistory();
       if (history) {
         port.postMessage(encodeHistory(history));
       }
-      // Клиент меняет настройки на лету по тому же порту.
+      // The client changes settings on the fly over the same port.
       port.onMessage.addListener((msg) => {
         if (isPortSettingsMsg(msg)) engine.setSettings(normalizeSettings(msg.settings));
       });

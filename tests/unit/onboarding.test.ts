@@ -61,8 +61,8 @@ describe('popup: demo + tour mode', () => {
     expect(banner().hidden).toBe(true);
     expect($('#meters').hidden).toBe(false);
     expect($('#leveler').textContent).toMatch(/^Gain [+−]\d/);
-    expect(app.client.history.length).toBeGreaterThan(900); // предзаполненная история
-    // настройки меняются только в памяти
+    expect(app.client.history.length).toBeGreaterThan(900); // prefilled history
+    // settings change only in memory
     const select = $<HTMLSelectElement>('.controls select');
     select.value = 'night';
     select.dispatchEvent(new Event('change'));
@@ -150,7 +150,7 @@ describe('welcome page', () => {
     const frame = $<HTMLIFrameElement>('#tour-frame');
     window.dispatchEvent(new MessageEvent('message', { data: { type: TOUR_MESSAGE, done: true }, source: frame.contentWindow }));
     expect($('#tour-status').textContent).toBe('Tour finished.');
-    // чужие сообщения игнорируются
+    // foreign messages are ignored
     $<HTMLButtonElement>('#tour-restart').click();
     window.dispatchEvent(new MessageEvent('message', { data: { type: TOUR_MESSAGE, done: true }, source: window }));
     expect($('#tour-status').textContent).toBe('');

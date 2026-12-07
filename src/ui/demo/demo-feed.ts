@@ -1,13 +1,13 @@
 /**
- * Демо-поток измерений для тура: настоящий SessionCore (выравниватель, громкость,
- * история, статистика по видео) на синтетическом «звуке» — три ролика разной
- * громкости по кругу: тихий подкаст, громкий клип, разговор с криком.
+ * Demo measurement stream for the tour: the real SessionCore (leveler, loudness,
+ * history, per-video statistics) on synthetic “audio” — three clips of different
+ * loudness in a loop: a quiet podcast, a loud music video, a conversation with a shout.
  *
- * Звук не синтезируется: генерируются сразу 100-мс отсчёты (громкость, пики),
- * как их прислал бы AudioWorklet. Усиление, компрессор и лимитер — упрощённые,
- * но решения о громкости принимает настоящий Program Leveler.
+ * No audio is synthesised: 100 ms samples (loudness, peaks) are generated directly,
+ * as the AudioWorklet would send them. Gain, compressor and limiter are simplified,
+ * but the loudness decisions are made by the real Program Leveler.
  *
- * Отдаётся как ClientPort, поэтому MeterClient и весь UI работают без изменений.
+ * Exposed as a ClientPort, so MeterClient and the whole UI work unchanged.
  */
 import { SessionCore } from '../../dsp/session-core';
 import { getModeConfig } from '../../dsp/modes';
@@ -17,14 +17,14 @@ import type { RawMeterReading, Settings } from '../../shared/types';
 import type { ClientPort } from '../meter-client';
 
 const TICK_MS = 100;
-/** Сколько секунд истории уже «прошло» к открытию: график сразу заполнен. */
+/** How many seconds of history have already “passed” on open: the graph is full right away. */
 export const DEMO_PREFILL_S = 95;
 
 interface Segment {
   seconds: number;
   lufs: number;
   kind: 'speech' | 'music';
-  /** Секунда внутри ролика, где громкий выкрик (+15 дБ на 1.5 с). */
+  /** Second within the clip with a loud shout (+15 dB for 1.5 s). */
   shoutAt?: number;
 }
 
@@ -71,12 +71,12 @@ export class DemoSimulator {
     this.core.setSettings(this.settings);
   }
 
-  /** История в том же виде, в каком её шлёт offscreen. */
+  /** History in the same form the offscreen document sends it. */
   history(): HistoryWireMsg {
     return encodeHistory(this.core.getHistory());
   }
 
-  /** Один отсчёт 100 мс. */
+  /** One 100 ms sample. */
   step() {
     const seg = DEMO_SEGMENTS[this.segment]!;
     const t = this.segmentTick / 10;
@@ -86,7 +86,7 @@ export class DemoSimulator {
       level = seg.lufs + 1.5 * Math.sin(t * 0.9) + (this.random() - 0.5) * 1.5;
       crest = 7;
     } else {
-      // речь: слоги по 2–4 отсчёта, паузы между фразами
+      // speech: syllables of 2–4 samples, pauses between phrases
       if (this.pause > 0) {
         this.pause--;
         level = -100;
@@ -108,7 +108,7 @@ export class DemoSimulator {
     const bypassed = this.settings.bypass;
     const gain = bypassed && !this.settings.bypassMatch ? 0 : this.gainDb;
     let outLevel = level + gain;
-    // компрессор по параметрам режима (порог относительно цели) и лимитер по пикам
+    // compressor using the mode's parameters (threshold relative to the target) and a peak limiter
     const over = outLevel - (this.settings.targetLufs + mode.compressor.thresholdOffsetLu);
     const compGr = !bypassed && over > 0 ? over * (1 - 1 / mode.compressor.ratio) : 0;
     outLevel -= compGr;
@@ -129,7 +129,7 @@ export class DemoSimulator {
   }
 }
 
-/** Порт, который ведёт себя как соединение с offscreen, но кормится симулятором. */
+/** A port that behaves like a connection to the offscreen document but is fed by the simulator. */
 export function createDemoPort(settings: Settings, prefillSeconds = DEMO_PREFILL_S): ClientPort {
   const sim = new DemoSimulator(settings);
   for (let i = 0; i < prefillSeconds * 10; i++) sim.step();
@@ -142,7 +142,7 @@ export function createDemoPort(settings: Settings, prefillSeconds = DEMO_PREFILL
     for (const cb of messageListeners) cb(msg);
   };
 
-  // как настоящий offscreen: сначала история, затем кадры раз в 100 мс
+  // like the real offscreen document: history first, then frames every 100 ms
   setTimeout(() => {
     if (!open) return;
     emit(sim.history());

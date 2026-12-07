@@ -1,12 +1,12 @@
 /**
- * Fast-lock: короткий период быстрой подстройки усиления после смены видео,
- * перемотки или изменения цели. Время считается по тикам контроллера
- * (а не по часам), поэтому поведение воспроизводимо в тестах.
+ * Fast-lock: a short period of fast gain adjustment after a video change,
+ * a seek or a target change. Time is counted in controller ticks
+ * (not wall-clock time), so the behaviour is reproducible in tests.
  */
 export class FastLock {
   private remainingS = 0;
 
-  /** Включить (или продлить) fast-lock минимум на `seconds`. */
+  /** Turn on (or extend) fast-lock for at least `seconds`. */
   trigger(seconds: number): void {
     this.remainingS = Math.max(this.remainingS, seconds);
   }

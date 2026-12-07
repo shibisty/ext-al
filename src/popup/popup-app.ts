@@ -1,17 +1,17 @@
 /**
- * Popup: ON/OFF для активной вкладки, настройки, индикаторы уровней и мини-график.
+ * Popup: ON/OFF for the active tab, settings, level meters and a mini graph.
  *
- * getMediaStreamId() вызывается именно здесь, в ответ на клик пользователя:
- * так используется право activeTab, выданное при открытии popup.
- * Состояние «что обрабатывается» берётся у фона при открытии и дальше отслеживается
- * по storage.session (его пишет только фон). Измерения и история приходят по
- * long-lived порту из offscreen document (MeterClient), по нему же уходят
- * изменения настроек.
+ * getMediaStreamId() is called right here, in response to the user's click:
+ * that is how the activeTab permission granted on opening the popup is used.
+ * “What is being processed” comes from the background on open and is then tracked
+ * via storage.session (written only by the background). Measurements and history arrive over a
+ * long-lived port from the offscreen document (MeterClient), and settings changes
+ * go back over the same port.
  *
- * Режимы по параметрам адреса:
- *   ?demo=1      — демо-данные вместо захвата (DemoSimulator), настройки звука в памяти;
- *   ?tour=1      — сразу запустить тур по окну;
- *   ?embedded=1  — popup встроен в страницу приветствия: по окончании тура сообщить ей.
+ * Modes via URL parameters:
+ *   ?demo=1      — demo data instead of capture (DemoSimulator), audio settings kept in memory;
+ *   ?tour=1      — start the window tour right away;
+ *   ?embedded=1  — the popup is embedded in the welcome page: notify it when the tour ends.
  */
 import { TOUR_MESSAGE } from '../shared/constants';
 import { onLocaleChange, t, type I18nKey } from '../shared/i18n';
@@ -37,7 +37,7 @@ import { POPUP_TOUR, startTour, type Tour } from '../ui/tour';
 
 type Status = { key: I18nKey } | { error: string } | null;
 
-/** Ждём первые кадры демо, чтобы тур подсвечивал уже заполненные индикаторы. */
+/** Wait for the first demo frames so the tour highlights meters that are already filled. */
 export const TOUR_START_DELAY_MS = 400;
 
 export interface PopupMode {
@@ -63,7 +63,7 @@ function send<T>(msg: BackgroundMessage): Promise<T> {
   return chrome.runtime.sendMessage(msg) as Promise<T>;
 }
 
-/** В типах @types/chrome есть только callback-вариант, поэтому оборачиваем сами. */
+/** @types/chrome only has the callback variant, so we wrap it ourselves. */
 function getStreamId(targetTabId: number): Promise<string> {
   return new Promise((resolve, reject) => {
     chrome.tabCapture.getMediaStreamId({ targetTabId }, (streamId) => {
@@ -78,7 +78,7 @@ const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export interface PopupDeps {
   doc?: Document;
-  /** Переход на другой адрес popup (по умолчанию — location.replace). */
+  /** Navigate to another popup URL (location.replace by default). */
   navigate?(search: string): void;
 }
 
@@ -117,7 +117,7 @@ export async function startPopup({ doc = document, navigate }: PopupDeps = {}): 
   let lastFrame: MeterFrameMsg | null = null;
   let tour: Tour | null = null;
 
-  // В демо настройки звука живут в памяти (начиная с настоящих): тур их не портит.
+  // In demo mode audio settings live in memory (starting from the real ones): the tour does not spoil them.
   let store: StoredValue<Settings> = settingsStore();
   if (mode.demo) {
     const memory = settingsStore(new MemoryStorageArea());
@@ -168,7 +168,7 @@ export async function startPopup({ doc = document, navigate }: PopupDeps = {}): 
     if (running) graph.requestRender();
   }
 
-  /** Подключение к потоку измерений следует за состоянием, а не за кликами. */
+  /** Connection to the measurement stream follows the state, not the clicks. */
   function setActiveTab(next: number | null): void {
     activeTabId = next;
     if (isRunning()) {
@@ -182,7 +182,7 @@ export async function startPopup({ doc = document, navigate }: PopupDeps = {}): 
   settings = await bindSettings({
     box: $('#controls', doc),
     store,
-    onLocalChange: (next) => client.postSettings(next), // применится на лету, если обработка включена
+    onLocalChange: (next) => client.postSettings(next), // applied on the fly if processing is on
   });
 
   onLocaleChange(() => {
@@ -203,12 +203,12 @@ export async function startPopup({ doc = document, navigate }: PopupDeps = {}): 
           .then((s) => onboarding.save({ ...s, tourDone: true }))
           .catch(() => undefined);
         if (mode.embedded) view.parent.postMessage({ type: TOUR_MESSAGE, done }, view.location.origin);
-        else if (mode.tour) go(''); // тур из обычного popup: вернуться к настоящему окну
+        else if (mode.tour) go(''); // tour from the regular popup: go back to the real window
       },
     });
   }
 
-  // ----- начальное состояние -----
+  // ----- initial state -----
   if (mode.demo) {
     tabId = 1;
     setActiveTab(1);
@@ -224,11 +224,11 @@ export async function startPopup({ doc = document, navigate }: PopupDeps = {}): 
     }
     setActiveTab(activeTabId);
     activeTabStore().watch((next) => {
-      if (next === activeTabId) return; // своё же действие, уже учтено в обработчике клика
+      if (next === activeTabId) return; // our own action, already handled in the click handler
       status = null;
       setActiveTab(next);
     });
-    // Новичку — предложение тура (если он ещё не пройден и не отклонён).
+    // Offer the tour to newcomers (unless it was taken or declined).
     const seen = await onboarding.load().catch(() => ({ welcomeDone: true, tourDone: true }));
     banner.hidden = seen.tourDone;
     $('#tour-start', doc).addEventListener('click', startTourPage);
@@ -238,7 +238,7 @@ export async function startPopup({ doc = document, navigate }: PopupDeps = {}): 
     });
   }
 
-  // ----- обработчики -----
+  // ----- handlers -----
   toggle.addEventListener('click', async () => {
     if (tabId === null || busy) return;
     if (mode.demo) {
@@ -275,7 +275,7 @@ export async function startPopup({ doc = document, navigate }: PopupDeps = {}): 
 
   openPanel.addEventListener('click', () => {
     if (tabId === null || mode.demo) return;
-    // sidePanel.open() должен вызываться прямо из обработчика клика (жест пользователя).
+    // sidePanel.open() must be called directly from the click handler (user gesture).
     chrome.sidePanel
       .open({ tabId })
       .then(() => view.close())

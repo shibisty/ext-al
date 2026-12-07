@@ -108,7 +108,7 @@ describe('history over chrome.runtime ports (JSON)', () => {
     state: Uint8Array.from([0, 1, 2, 0, 0]),
   };
   const stats = { videos: [], inputSpreadLu: null, outputSpreadLu: null };
-  /** Так сообщение видит получатель: порты расширения сериализуют в JSON. */
+  /** This is how the receiver sees a message: extension ports serialise to JSON. */
   const overPort = <T>(msg: T): unknown => JSON.parse(JSON.stringify(msg));
 
   it('typed arrays do not survive JSON — the reason for the wire format', () => {

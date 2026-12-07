@@ -15,7 +15,7 @@ function run(sim: DemoSimulator, seconds: number): MeterFrameMsg[] {
 describe('demo simulator (real leveler on synthetic input)', () => {
   it('brings every demo video close to the target while the input jumps by ~18 LU', () => {
     const sim = new DemoSimulator(DEFAULT_SETTINGS);
-    run(sim, total); // первый круг — разгон
+    run(sim, total); // first lap — ramp-up
     const frames = run(sim, total);
     const stats = frames.filter((f) => f.stats).at(-1)!.stats!;
     const finished = stats.videos.filter((v) => !v.live && v.durationS >= 30);
@@ -28,12 +28,12 @@ describe('demo simulator (real leveler on synthetic input)', () => {
 
   it('follows a new target from the settings', () => {
     const sim = new DemoSimulator(DEFAULT_SETTINGS);
-    // середина громкого клипа (−13 LUFS): усиление отрицательное, до упоров далеко
+    // middle of the loud clip (−13 LUFS): negative gain, far from the limits
     const before = run(sim, 60).at(-1)!.leveler.gainDb;
     sim.setSettings({ ...DEFAULT_SETTINGS, targetLufs: -26 });
     const frames = run(sim, 8);
     expect(frames.at(-1)!.targetLufs).toBe(-26);
-    // вниз выравниватель идёт быстро (τ ≈ 3 с): почти все 6 дБ за 8 с
+    // the leveler goes down fast (τ ≈ 3 s): almost all 6 dB within 8 s
     const after = frames.at(-1)!.leveler.gainDb;
     expect(before - after).toBeGreaterThan(4);
     expect(before - after).toBeLessThan(7.5);

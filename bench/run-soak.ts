@@ -1,4 +1,4 @@
-// Запуск: node bench/run.cjs soak [секунд] [seed] [mode] [target] [calm]
+// Run: node bench/run.cjs soak [seconds] [seed] [mode] [target] [calm]
 import type { ModeId } from '../src/shared/types';
 import { runSoak } from './soak';
 
@@ -7,21 +7,21 @@ const seed = Number(process.argv[3] ?? 1);
 const mode = (process.argv[4] ?? 'normal') as ModeId;
 const target = Number(process.argv[5] ?? -20);
 const calm = process.argv[6] === 'calm';
-console.log(`soak: ${seconds} с синтетического звука, seed ${seed}, режим ${mode}, цель ${target} LUFS${calm ? ', спокойный сценарий' : ''}`);
+console.log(`soak: ${seconds} s of synthetic audio, seed ${seed}, mode ${mode}, target ${target} LUFS${calm ? ', calm scenario' : ''}`);
 const r = runSoak({ seconds, seed, mode, target, calm, log: (l) => console.log(l) });
 const f = (v: number, d = 2) => v.toFixed(d);
-console.log(`\nкадров: ${r.frames}, видео в сценарии: ${r.videos}, проверено на качество: ${r.checkedVideos}`);
-console.log(`время: ${f(r.wallS, 1)} с (в ${f(r.realtimeFactor, 1)}× быстрее реального времени)`);
-console.log(`макс. скачок усиления за 100 мс: ${f(r.maxGainStepDb)} дБ, макс. подстройка: ${f(r.maxTrimDb)} дБ, срабатываний лимитера (маркеры): ${r.limiterEvents}`);
-console.log(`структуры: история ≤ ${r.maxHistoryLength}, события ≤ ${r.maxEvents}, архив видео ≤ ${r.maxArchivedVideos}`);
-console.log(`куча JS по контрольным точкам, МБ: ${r.heapMb.join(' → ')} (рост после прогрева: ${f(r.heapGrowthMb, 1)} МБ)`);
+console.log(`\nframes: ${r.frames}, videos in the scenario: ${r.videos}, checked for quality: ${r.checkedVideos}`);
+console.log(`time: ${f(r.wallS, 1)} s (${f(r.realtimeFactor, 1)}× faster than real time)`);
+console.log(`max gain step per 100 ms: ${f(r.maxGainStepDb)} dB, max trim: ${f(r.maxTrimDb)} dB, limiter events (markers): ${r.limiterEvents}`);
+console.log(`structures: history ≤ ${r.maxHistoryLength}, events ≤ ${r.maxEvents}, video archive ≤ ${r.maxArchivedVideos}`);
+console.log(`JS heap at checkpoints, MB: ${r.heapMb.join(' → ')} (growth after warm-up: ${f(r.heapGrowthMb, 1)} MB)`);
 for (const [mode, e] of Object.entries(r.errorsByMode)) {
-  console.log(`  ${mode.padEnd(8)} видео ${String(e.n).padStart(3)}  средняя |ошибка| ${f(e.meanAbs)} LU  макс ${f(e.max)} LU`);
+  console.log(`  ${mode.padEnd(8)} videos ${String(e.n).padStart(3)}  mean |error| ${f(e.meanAbs)} LU  max ${f(e.max)} LU`);
 }
-if (r.worstVideo) console.log(`худшее: ${f(r.worstVideo.error)} LU (режим ${r.worstVideo.mode}, цель ${r.worstVideo.target}, вход ${f(r.worstVideo.inputLufs, 1)} LUFS)`);
+if (r.worstVideo) console.log(`worst: ${f(r.worstVideo.error)} LU (mode ${r.worstVideo.mode}, target ${r.worstVideo.target}, input ${f(r.worstVideo.inputLufs, 1)} LUFS)`);
 if (r.violations.length) {
-  console.log(`\nНАРУШЕНИЯ (${r.violations.length}):`);
+  console.log(`\nVIOLATIONS (${r.violations.length}):`);
   for (const v of r.violations) console.log('  - ' + v);
   process.exit(1);
 }
-console.log('\nИнварианты соблюдены.');
+console.log('\nAll invariants hold.');

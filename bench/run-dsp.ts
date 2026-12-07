@@ -1,4 +1,4 @@
-// Запуск: node bench/run.cjs dsp — нагрузка каждой ступени DSP на 30 с стерео-звука.
+// Run: node bench/run.cjs dsp — load of each DSP stage on 30 s of stereo audio.
 import { PeakAccumulator } from '../src/dsp/analysis/peak-analyzer';
 import { RmsAccumulator } from '../src/dsp/analysis/rms-analyzer';
 import { KWeightingAccumulator } from '../src/dsp/analysis/k-weighting';
@@ -24,12 +24,12 @@ const outL = new Float32Array(N);
 const outR = new Float32Array(N);
 
 function time(label: string, fn: () => void): number {
-  fn(); // прогрев JIT
+  fn(); // JIT warm-up
   const t0 = process.hrtime.bigint();
   fn();
   const ms = Number(process.hrtime.bigint() - t0) / 1e6;
   const load = (ms / (SECONDS * 1000)) * 100;
-  console.log(`${label.padEnd(40)} ${ms.toFixed(0).padStart(6)} мс на ${SECONDS} с звука   ≈ ${load.toFixed(2)}% одного ядра`);
+  console.log(`${label.padEnd(40)} ${ms.toFixed(0).padStart(6)} ms per ${SECONDS} s of audio   ≈ ${load.toFixed(2)}% of one core`);
   return load;
 }
 const blocks = (fn: (s: number) => void): void => {
@@ -40,11 +40,11 @@ const outPair = (s: number): Float32Array[] => [outL.subarray(s, s + B), outR.su
 
 const rms = time('RMS', () => { const a = new RmsAccumulator(); blocks((s) => a.push(pair(s))); });
 const peak = time('Peak', () => { const a = new PeakAccumulator(); blocks((s) => a.push(pair(s))); });
-const tp = time('True peak (4× оценка)', () => { const a = new TruePeakAccumulator(); blocks((s) => a.push(pair(s))); });
+const tp = time('True peak (4× estimate)', () => { const a = new TruePeakAccumulator(); blocks((s) => a.push(pair(s))); });
 const k = time('K-weighting', () => { const a = new KWeightingAccumulator(FS); blocks((s) => { a.push(pair(s)); a.takePower(); }); });
-const comp = time('Компрессор', () => { const c = new Compressor(FS, { thresholdLufs: -20, ratio: 3, kneeDb: 8 }); blocks((s) => c.process(pair(s), outPair(s))); });
-const lim = time('Лимитер (lookahead 2 мс, true peak)', () => { const l = new Limiter(FS, { ceilingDb: -6 }); blocks((s) => l.process(pair(s), outPair(s))); });
+const comp = time('Compressor', () => { const c = new Compressor(FS, { thresholdLufs: -20, ratio: 3, kneeDb: 8 }); blocks((s) => c.process(pair(s), outPair(s))); });
+const lim = time('Limiter (2 ms lookahead, true peak)', () => { const l = new Limiter(FS, { ceilingDb: -6 }); blocks((s) => l.process(pair(s), outPair(s))); });
 
 const analyzer = rms + peak + tp + k;
-console.log(`\nАнализатор целиком: ≈ ${analyzer.toFixed(2)}%`);
-console.log(`ИТОГО (2 анализатора + компрессор + лимитер): ≈ ${(2 * analyzer + comp + lim).toFixed(2)}% одного ядра`);
+console.log(`\nWhole analyzer: ≈ ${analyzer.toFixed(2)}%`);
+console.log(`TOTAL (2 analyzers + compressor + limiter): ≈ ${(2 * analyzer + comp + lim).toFixed(2)}% of one core`);

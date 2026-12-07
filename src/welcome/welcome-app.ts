@@ -1,13 +1,13 @@
 /**
- * Страница приветствия и настроек (options page). Открывается сама после установки.
+ * Welcome and settings page (options page). Opens by itself after installation.
  *
- *   1. «Удобство» — язык, тема и доступность; всё применяется сразу ко всем страницам,
- *      справа живой пример (настоящий график на демо-данных).
- *   2. «Тур» — настоящий popup во встроенном фрейме в демо-режиме с туром по окну.
- *   3. «Готово» — как начать пользоваться.
+ *   1. “Comfort” — language, theme and accessibility; everything applies at once to all pages,
+ *      with a live preview on the right (a real graph on demo data).
+ *   2. “Tour” — the real popup in an embedded frame, in demo mode, with the window tour.
+ *   3. “Ready” — how to get started.
  *
- * Шаги можно пройти, пропустить (сразу к «Готово») или выбрать в навигации.
- * На шаге «Готово» отмечается welcomeDone; тур отмечает tourDone сам (во фрейме).
+ * Steps can be completed, skipped (straight to “Ready”) or picked in the navigation.
+ * The “Ready” step marks welcomeDone; the tour marks tourDone itself (inside the frame).
  */
 import { TOUR_MESSAGE } from '../shared/constants';
 import { onLocaleChange, t } from '../shared/i18n';
@@ -30,7 +30,7 @@ export interface WelcomeApp {
 
 export interface WelcomeDeps {
   doc?: Document;
-  /** Закрыть вкладку (по умолчанию — chrome.tabs.remove / window.close). */
+  /** Close the tab (by default — chrome.tabs.remove / window.close). */
   close?(): void;
 }
 
@@ -42,7 +42,7 @@ async function closeTab(): Promise<void> {
       return;
     }
   } catch {
-    // не вкладка (например, встроенная страница настроек) — пробуем window.close
+    // not a tab (e.g. an embedded options page) — try window.close
   }
   window.close();
 }
@@ -51,13 +51,13 @@ export async function startWelcome({ doc = document, close = () => void closeTab
   const shell = await startShell({ doc });
   const onboarding = onboardingStore();
   const state = await onboarding.load().catch(() => ({ welcomeDone: false, tourDone: false }));
-  /** Повторный визит (страница настроек): другой заголовок, без «Пропустить». */
+  /** Repeat visit (settings page): a different title, no “Skip”. */
   const returning = state.welcomeDone;
 
   mountPrefsForm($('#a11y-form', doc), shell, { variant: 'full' });
 
-  // Живой пример: настоящий график на демо-данных, реагирует на тему, контраст,
-  // палитру, размер текста и уменьшение движения.
+  // Live preview: the real graph on demo data, reacting to theme, contrast,
+  // palette, text size and reduced motion.
   const preview = new MeterClient({ onFrame: () => graph.requestRender(), onHistory: () => graph.requestRender() }, () =>
     createDemoPort(DEFAULT_SETTINGS),
   );
@@ -104,7 +104,7 @@ export async function startWelcome({ doc = document, close = () => void closeTab
     });
     back.hidden = to === 0;
     skip.hidden = returning || to === STEP_IDS.length - 1;
-    // Фрейм с туром живёт только на своём шаге: тур стартует, когда его видно.
+    // The tour frame only lives on its own step: the tour starts when it is visible.
     if (to === 1) loadTour();
     else frame.removeAttribute('src');
     if (to === STEP_IDS.length - 1 && !returning) {

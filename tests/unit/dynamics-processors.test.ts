@@ -61,7 +61,7 @@ describe('compressor-processor', () => {
     last = p.port.messages[p.port.messages.length - 1]!.grDb!;
     expect(last).toBeGreaterThan(5);
 
-    // Отключаем компрессор сообщением: снижение возвращается к нулю.
+    // Turn the compressor off with a message: the reduction returns to zero.
     p.port.onmessage!({ data: { type: 'params', params: { enabled: false, releaseS: 0.05 } } });
     for (let i = 0; i < 400; i++) p.process([sineQuantum(0.5, i * 128)], [quantum(0)]);
     const out = quantum(0);

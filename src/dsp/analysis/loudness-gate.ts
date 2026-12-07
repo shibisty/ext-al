@@ -1,19 +1,19 @@
 /**
- * Преобразования LUFS и гейтинг по ITU-R BS.1770-4 / EBU Tech 3342.
- * Все функции чистые, работают с линейной мощностью.
+ * LUFS conversions and gating per ITU-R BS.1770-4 / EBU Tech 3342.
+ * All functions are pure and work on linear power.
  */
 import { SILENCE_DB } from '../audio-config';
 
-/** Константа BS.1770: смещение шкалы LUFS. */
+/** BS.1770 constant: LUFS scale offset. */
 export const LUFS_OFFSET = -0.691;
 
-/** Абсолютный порог гейтинга, LUFS. */
+/** Absolute gating threshold, LUFS. */
 export const ABSOLUTE_GATE_LUFS = -70;
 
-/** Относительный порог для громкости программы, LU. */
+/** Relative threshold for program loudness, LU. */
 export const PROGRAM_RELATIVE_GATE_LU = -10;
 
-/** Относительный порог для LRA, LU. */
+/** Relative threshold for LRA, LU. */
 export const LRA_RELATIVE_GATE_LU = -20;
 
 export function powerToLufs(power: number): number {
@@ -27,9 +27,9 @@ export function lufsToPower(lufs: number): number {
 }
 
 /**
- * Порог гейтинга в линейной мощности: max(абсолютный, средняя мощность
- * блоков выше абсолютного порога + относительный порог).
- * null — нет ни одного блока выше абсолютного порога (тишина).
+ * Gating threshold as linear power: max(absolute, mean power of the
+ * blocks above the absolute threshold + relative threshold).
+ * null — no block is above the absolute threshold (silence).
  */
 export function gateThresholdPower(powers: readonly number[], relativeGateLu: number): number | null {
   const absolute = lufsToPower(ABSOLUTE_GATE_LUFS);
@@ -45,7 +45,7 @@ export function gateThresholdPower(powers: readonly number[], relativeGateLu: nu
   return Math.max(absolute, (sum / count) * 10 ** (relativeGateLu / 10));
 }
 
-/** Средняя мощность блоков, прошедших оба порога. 0, если таких нет. */
+/** Mean power of the blocks that pass both thresholds. 0 if there are none. */
 export function gatedMeanPower(powers: readonly number[], relativeGateLu: number): number {
   const threshold = gateThresholdPower(powers, relativeGateLu);
   if (threshold === null) return 0;

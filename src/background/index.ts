@@ -1,7 +1,7 @@
 /**
- * Service worker: только подписки на события chrome.* и маршрутизация сообщений.
- * Логика — в capture-service.ts, аудиообработка — в offscreen document.
- * Один активный захват одновременно (одна вкладка).
+ * Service worker: only chrome.* event subscriptions and message routing.
+ * Logic lives in capture-service.ts, audio processing in the offscreen document.
+ * One active capture at a time (one tab).
  */
 import { isBackgroundMessage, type Result } from '../shared/messages';
 import { createCaptureService } from './capture-service';
@@ -17,7 +17,7 @@ chrome.runtime.onMessage.addListener((msg: unknown, sender, sendResponse) => {
   route(service, msg, sender)
     .then(sendResponse)
     .catch((e: unknown) => sendResponse({ ok: false, error: String(e) } satisfies Result));
-  return true; // ответ асинхронный
+  return true; // asynchronous response
 });
 
 chrome.tabs.onRemoved.addListener((tabId) => {

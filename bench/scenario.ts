@@ -1,7 +1,7 @@
 /**
- * Генератор «жизни плеера» для soak-теста: видео разной громкости, речеподобный сигнал
- * с фразами, паузами и криками, реклама без события, перемотки, остановка плеера
- * (цифровая тишина), смены режима, цели и bypass. Детерминирован по seed.
+ * “Player life” generator for the soak test: videos of different loudness, a speech-like signal
+ * with phrases, pauses and shouts, ads without an event, seeks, player stops
+ * (digital silence), mode, target and bypass changes. Deterministic for a given seed.
  */
 import { KWeightingAccumulator } from '../src/dsp/analysis/k-weighting';
 import { LoudnessHistogram } from '../src/dsp/analysis/loudness-histogram';
@@ -29,7 +29,7 @@ export type Rng = ReturnType<typeof makeRng>;
 export interface VideoMeta {
   kind: 'video' | 'ad';
   startTick: number;
-  /** false, если во время видео менялись настройки, были перемотки/паузы/«невидимая» реклама. */
+  /** false if settings changed during the video, or there were seeks/pauses/“invisible” ads. */
   clean: boolean;
   seconds: number;
   targetAtStart: number;
@@ -37,15 +37,15 @@ export interface VideoMeta {
 }
 
 export interface ScenarioStep {
-  /** Событие со страницы перед этим квантом. */
+  /** Page event before this quantum. */
   mediaEvent?: MediaEventKind;
-  /** Новые настройки перед этим квантом. */
+  /** New settings before this quantum. */
   settings?: Settings;
 }
 
 const FS = 48000;
 
-/** Речеподобный сигнал: шум через ФНЧ × слоговая огибающая 4 Гц. */
+/** Speech-like signal: low-pass filtered noise × a 4 Hz syllable envelope. */
 export class SpeechSynth {
   private lp = [0, 0];
   private phase = 0;
@@ -64,7 +64,7 @@ export class SpeechSynth {
   }
 }
 
-/** Интегральная громкость (BS.1770, с гейтингом) синтезатора при амплитуде 1, LUFS. */
+/** Integrated loudness (BS.1770, gated) of the synthesiser at amplitude 1, LUFS. */
 export function calibrateUnitLufs(seed: number, seconds = 40): number {
   const synth = new SpeechSynth(makeRng(seed ^ 0x9e3779b9));
   const k = new KWeightingAccumulator(FS);
@@ -85,21 +85,21 @@ export function calibrateUnitLufs(seed: number, seconds = 40): number {
 }
 export class Scenario {
   private readonly rng: Rng;
-  /** Амплитуда сигнала единичной громкости: пересчёт «LUFS → линейная амплитуда». */
+  /** Amplitude of a unit-loudness signal: converts “LUFS → linear amplitude”. */
   private readonly unitLufs: number;
 
   private settings: Settings;
   readonly videos: VideoMeta[] = [];
   private current: VideoMeta | null = null;
 
-  private videoLeft = 0; // кванты до конца текущего «видео»
+  private videoLeft = 0; // quanta until the end of the current “video”
   private baseLufs = -25;
   private phraseLeft = 0;
   private phraseGainLu = 0;
-  private breathing = false; // пауза между фразами
+  private breathing = false; // pause between phrases
   private screamLeft = 0;
   private screamLu = 0;
-  private pausedLeft = 0; // плеер остановлен: цифровая тишина
+  private pausedLeft = 0; // player stopped: digital silence
   private silentQuanta = 0;
   private totalQuanta = 0;
   private nextSettingsAt: number;
@@ -125,12 +125,12 @@ export class Scenario {
     return this.settings;
   }
 
-  /** Заполняет квант и возвращает действия, которые нужно применить ДО его обработки. */
+  /** Fills a quantum and returns the actions to apply BEFORE processing it. */
   next(out: Float32Array[]): ScenarioStep {
     this.pendingStep = {};
     this.totalQuanta++;
 
-    // ----- смена настроек и bypass (редко) -----
+    // ----- settings and bypass changes (rare) -----
     if (this.totalQuanta === this.bypassOffAt) {
       this.settings = { ...this.settings, bypass: false };
       this.pendingStep.settings = this.settings;
@@ -141,14 +141,14 @@ export class Scenario {
       this.nextSettingsAt = this.totalQuanta + Math.round((this.rng.range(every[0], every[1]) * FS) / QUANTUM);
     }
 
-    // ----- границы видео -----
+    // ----- video boundaries -----
     if (this.videoLeft <= 0) this.startVideo();
     this.videoLeft--;
 
-    // ----- внутри видео: остановка плеера, перемотка, «невидимая» реклама -----
+    // ----- within a video: player stop, seek, “invisible” ad -----
     const calm = this.opts.calm === true;
     if (!calm && this.pausedLeft <= 0 && this.rng.chance(1 / (FS / QUANTUM) / 300)) {
-      this.pausedLeft = Math.round((this.rng.range(3, 60) * FS) / QUANTUM); // плеер на паузе
+      this.pausedLeft = Math.round((this.rng.range(3, 60) * FS) / QUANTUM); // player paused
       this.markDirty();
     }
     if (!calm && this.pausedLeft <= 0 && this.rng.chance(1 / (FS / QUANTUM) / 90)) {
@@ -182,14 +182,14 @@ export class Scenario {
   private startVideo(): void {
     this.finalizeCurrent();
     const isAd = this.rng.chance(0.15);
-    const hidden = isAd && !this.opts.calm && this.rng.chance(0.5); // реклама без события new-media
+    const hidden = isAd && !this.opts.calm && this.rng.chance(0.5); // ad without a new-media event
     const seconds = isAd ? this.rng.range(15, 30) : this.rng.range(25, 240);
     this.videoLeft = Math.round((seconds * FS) / QUANTUM);
     const previous = this.baseLufs;
     this.baseLufs = isAd ? previous + this.rng.range(6, 14) : this.rng.range(-42, -8);
 
     if (hidden) {
-      // Громкая вставка посреди видео: расширения о ней не уведомляют.
+      // A loud insert in the middle of a video: extensions are not notified about it.
       this.markDirty();
     } else {
       this.pendingStep.mediaEvent = 'new-media';
@@ -213,7 +213,7 @@ export class Scenario {
   private currentSeconds(): number {
     return ((this.totalQuanta - this.videoStartQuanta) * QUANTUM) / FS;
   }
-  /** Доля тишины в текущем видео (для отсева «нечистых» видео). */
+  /** Share of silence in the current video (to filter out “unclean” videos). */
   finalizeCurrent(): void {
     if (this.current) {
       this.current.seconds = this.currentSeconds();
@@ -223,7 +223,7 @@ export class Scenario {
   }
 
   private fillBlock(out: Float32Array[]): void {
-    // Плеер остановлен: цифровая тишина.
+    // Player stopped: digital silence.
     if (this.pausedLeft > 0) {
       this.pausedLeft--;
       this.silentQuanta++;
@@ -232,7 +232,7 @@ export class Scenario {
       return;
     }
 
-    // Фразы: уровень ±LU, между ними короткие паузы с тихим шумом.
+    // Phrases: level ±LU, with short pauses of quiet noise between them.
     if (this.phraseLeft <= 0) {
       this.breathing = !this.breathing && this.rng.chance(0.5);
       this.phraseLeft = Math.round((this.rng.range(this.breathing ? 0.3 : 2, this.breathing ? 1.5 : 5) * FS) / QUANTUM);
@@ -249,7 +249,7 @@ export class Scenario {
       lu += this.screamLu;
     }
     if (this.breathing) {
-      lu = -45; // пауза между фразами: шум помещения
+      lu = -45; // pause between phrases: room noise
       this.silentQuanta += 0.5;
     }
 
