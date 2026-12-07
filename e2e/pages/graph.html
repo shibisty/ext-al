@@ -1,0 +1,45 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css">
+<style>body{margin:12px;width:760px} .row2{display:flex;gap:16px;align-items:flex-start} .box{width:340px} .box.wide{width:400px} h3{font:12px system-ui;margin:0 0 4px;color:var(--muted)}</style></head>
+<body><div class="row2">
+ <div class="box"><h3>popup (compact, 1 мин)</h3><canvas id="g1" class="graph"></canvas></div>
+ <div class="box wide"><h3>side panel (5 мин)</h3><canvas id="g2" class="graph tall"></canvas></div>
+</div><div class="row2" style="margin-top:14px">
+ <div class="box wide"><h3>side panel (30 мин, пустая левая часть)</h3><canvas id="g3" class="graph tall"></canvas></div>
+ <div class="box"><h3>нет данных</h3><canvas id="g4" class="graph"></canvas></div>
+</div>
+<script src="ui.js"></script>
+<script>
+const {HistoryBuffer, LoudnessGraph} = window.__ui;
+function makeSession() {
+  const h = new HistoryBuffer(); const events = []; const TARGET = -20;
+  // три видео: тихое (−30), громкое (−12), среднее (−22); +лимитер и guard в громком
+  const videos = [{len:1200, base:-30}, {len:1200, base:-12}, {len:900, base:-22}];
+  let tick = 0, gain = 0, trim = 0;
+  videos.forEach((v, vi) => {
+    events.push({tick, kind:'new-media'});
+    const desired = TARGET - v.base;
+    gain = Math.min(gain, 0);
+    for (let i = 0; i < v.len; i++, tick++) {
+      const wob = 3.5*Math.sin(i/37) + 2*Math.sin(i/9);          // речь: ±5 LU
+      const inS = v.base + wob + (i%400>370 ? -100-(v.base+wob) : 0); // пауза в конце «фразы»
+      gain += (desired - gain) * (i < 50 ? 0.09 : 0.004);         // fast-lock, затем медленно
+      const outS = inS <= -99 ? -100 : inS + gain - 0.25*Math.max(0, inS + gain - TARGET);
+      const guard = vi === 1 && i > 5 && i < 25;
+      const lim = vi === 1 && (i === 400 || i === 700);
+      if (lim) events.push({tick, kind:'limiter'});
+      if (i === 6 && vi === 1) events.push({tick, kind:'guard'});
+      if (vi === 2 && i === 500) events.push({tick, kind:'seek'});
+      h.push({inShortLufs:inS, outShortLufs:outS, gainDb:gain, targetLufs:TARGET, compressorGrDb:0, limiterGrDb:lim?2:0, state: guard?'guard':(i<50?'fast-lock':'tracking')});
+    }
+  });
+  return {h, events};
+}
+const {h, events} = makeSession();
+const src = {history:h, events:()=>events};
+const g1 = new LoudnessGraph(document.getElementById('g1'), src, {compact:true}); g1.setWindow(60);
+const g2 = new LoudnessGraph(document.getElementById('g2'), src, {compact:false}); g2.setWindow(300);
+const g3 = new LoudnessGraph(document.getElementById('g3'), src, {compact:false}); g3.setWindow(1800);
+const g4 = new LoudnessGraph(document.getElementById('g4'), {history:new HistoryBuffer(), events:()=>[]}, {compact:true});
+window.__done = new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 100))));
+window.__counts = {ticks: h.endTick, events: events.length};
+</script></body></html>

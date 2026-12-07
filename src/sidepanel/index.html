@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="app.panelTitle">Audio Leveler — graph</title>
+    <link rel="stylesheet" href="../ui/styles.css" />
+  </head>
+  <body class="panel">
+    <main>
+      <div class="head">
+        <h1 data-i18n="app.title">Audio Leveler</h1>
+        <span id="conn">…</span>
+      </div>
+
+      <section id="controls" class="controls" data-i18n-aria-label="controls.label"></section>
+
+      <div class="toolbar">
+        <div class="windows" role="group" data-i18n-aria-label="panel.windowLabel">
+          <button type="button" data-s="60" aria-pressed="true" data-i18n="panel.window.60">1 min</button>
+          <button type="button" data-s="300" aria-pressed="false" data-i18n="panel.window.300">5 min</button>
+          <button type="button" data-s="1800" aria-pressed="false" data-i18n="panel.window.1800">30 min</button>
+        </div>
+      </div>
+      <canvas id="graph" class="graph tall" role="img" data-i18n-aria-label="panel.graphLabel"></canvas>
+      <div class="legend">
+        <span><i class="swatch in"></i><span data-i18n="legend.input">input (without leveler)</span></span>
+        <span><i class="swatch out"></i><span data-i18n="legend.outputFull">output (with leveler)</span></span>
+        <span><i class="swatch target"></i><span data-i18n="legend.target">target</span></span>
+        <span><i class="swatch gain"></i><span data-i18n="legend.gain">gain, dB (bottom strip)</span></span>
+        <span><i class="swatch limiter"></i><span data-i18n="legend.limiter">limiter</span></span>
+      </div>
+
+      <div class="now">
+        <p id="leveler" class="line">—</p>
+        <p id="dynamics" class="line">—</p>
+        <p id="in-line" class="line loud">—</p>
+        <p id="out-line" class="line loud">—</p>
+      </div>
+
+      <h2 data-i18n="panel.byVideo">Per video</h2>
+      <p id="spread" class="line">—</p>
+      <div id="videos"></div>
+      <p class="hint" data-i18n="panel.hint"></p>
+
+      <footer id="prefs" class="prefs" data-i18n-aria-label="prefs.label"></footer>
+      <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

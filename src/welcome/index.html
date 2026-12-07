@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="welcome.title">Welcome to Audio Leveler</title>
+    <link rel="stylesheet" href="../ui/styles.css" />
+  </head>
+  <body class="welcome">
+    <main>
+      <header class="welcome-head">
+        <h1 id="welcome-title" data-i18n="welcome.title">Welcome to Audio Leveler</h1>
+        <nav data-i18n-aria-label="welcome.steps">
+          <ol class="steps">
+            <li><button type="button" data-step="0" data-i18n="welcome.step1">Comfort</button></li>
+            <li><button type="button" data-step="1" data-i18n="welcome.step2">Tour</button></li>
+            <li><button type="button" data-step="2" data-i18n="welcome.step3">Ready</button></li>
+          </ol>
+        </nav>
+      </header>
+
+      <section class="step" id="step-a11y" aria-labelledby="a11y-heading">
+        <h2 id="a11y-heading" tabindex="-1" data-i18n="welcome.a11y.heading">First, make it comfortable to use</h2>
+        <p class="intro" data-i18n="welcome.a11y.intro"></p>
+        <div class="a11y-layout">
+          <div id="a11y-form" class="a11y-form"></div>
+          <aside class="preview" data-i18n-aria-label="welcome.preview">
+            <h3 data-i18n="welcome.preview">Preview</h3>
+            <p class="line" data-i18n="welcome.previewText">Gain +6.5 dB · leveling</p>
+            <div class="meter">
+              <div class="meter-head"><span data-i18n="popup.output">Output</span><span class="value">RMS −20.0 · peak −6.0 · TP −5.5</span></div>
+              <div class="bar"><div class="rms" style="width: 67%"></div><div class="peak" style="left: calc(90% - 2px)"></div></div>
+            </div>
+            <canvas id="preview-graph" class="graph" role="img" data-i18n-aria-label="popup.graphLabel"></canvas>
+            <div class="legend">
+              <span><i class="swatch in"></i><span data-i18n="legend.input">input (without leveler)</span></span>
+              <span><i class="swatch out"></i><span data-i18n="legend.output">output</span></span>
+              <span><i class="swatch target"></i><span data-i18n="legend.target">target</span></span>
+              <span><i class="swatch limiter"></i><span data-i18n="legend.limiter">limiter</span></span>
+            </div>
+            <div class="sample-buttons">
+              <button type="button" class="primary" tabindex="-1" aria-hidden="true" data-i18n="popup.enable">Enable for this tab</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="step" id="step-tour" aria-labelledby="tour-heading" hidden>
+        <h2 id="tour-heading" tabindex="-1" data-i18n="welcome.tour.heading">A quick tour of the window</h2>
+        <p class="intro" data-i18n="welcome.tour.intro"></p>
+        <div class="tour-frame-wrap">
+          <iframe id="tour-frame" data-i18n-title="welcome.tour.heading"></iframe>
+          <div class="tour-side">
+            <p id="tour-status" role="status"></p>
+            <button id="tour-restart" type="button" class="secondary" data-i18n="welcome.tour.restart">Restart tour</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="step" id="step-done" aria-labelledby="done-heading" hidden>
+        <h2 id="done-heading" tabindex="-1" data-i18n="welcome.done.heading">You are all set</h2>
+        <ol class="howto">
+          <li data-i18n="welcome.done.pin"></li>
+          <li data-i18n="welcome.done.open"></li>
+          <li data-i18n="welcome.done.enable"></li>
+          <li data-i18n="welcome.done.panel"></li>
+        </ol>
+      </section>
+
+      <footer class="wizard-nav">
+        <button id="skip" type="button" class="link" data-i18n="welcome.skip">Skip setup</button>
+        <span class="spacer"></span>
+        <button id="back" type="button" class="secondary" data-i18n="welcome.back">Back</button>
+        <button id="next" type="button" class="primary-sm" data-i18n="welcome.next">Next</button>
+      </footer>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

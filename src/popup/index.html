@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="app.title">Audio Leveler</title>
+    <link rel="stylesheet" href="../ui/styles.css" />
+  </head>
+  <body class="popup">
+    <main>
+      <div class="head">
+        <h1 data-i18n="app.title">Audio Leveler</h1>
+        <span id="demo-badge" class="badge" hidden data-i18n="tour.demo" data-i18n-title="tour.demoTitle">Demo data</span>
+        <button id="open-panel" class="link" type="button" data-i18n="popup.openPanel" data-i18n-title="popup.openPanelTitle">Graph ▸</button>
+      </div>
+
+      <div id="tour-banner" class="banner" hidden>
+        <p data-i18n="tour.banner">New here? Take a one-minute tour of this window.</p>
+        <div class="banner-actions">
+          <button id="tour-start" class="primary-sm" type="button" data-i18n="tour.bannerStart">Start tour</button>
+          <button id="tour-dismiss" class="link" type="button" data-i18n="tour.bannerDismiss">Not now</button>
+        </div>
+      </div>
+
+      <button id="toggle" class="primary" type="button" disabled>…</button>
+      <p id="status" role="status"></p>
+
+      <section id="controls" class="controls" data-i18n-aria-label="controls.label"></section>
+
+      <section id="meters" hidden data-i18n-aria-label="popup.metersLabel">
+        <div id="readout">
+          <p id="leveler" class="line">—</p>
+          <p id="dynamics" class="line">—</p>
+        </div>
+        <div id="meter-bars">
+          <div class="meter" data-meter="input">
+            <div class="meter-head"><span data-i18n="popup.input">Input</span><span class="value">—</span></div>
+            <div class="bar"><div class="rms"></div><div class="peak"></div></div>
+            <div class="loud">—</div>
+          </div>
+          <div class="meter" data-meter="output">
+            <div class="meter-head"><span data-i18n="popup.output">Output</span><span class="value">—</span></div>
+            <div class="bar"><div class="rms"></div><div class="peak"></div></div>
+            <div class="loud">—</div>
+          </div>
+        </div>
+        <div id="graph-block">
+          <canvas id="graph" class="graph" role="img" data-i18n-aria-label="popup.graphLabel"></canvas>
+          <div class="legend">
+            <span><i class="swatch in"></i><span data-i18n="legend.input">input (without leveler)</span></span>
+            <span><i class="swatch out"></i><span data-i18n="legend.output">output</span></span>
+            <span><i class="swatch target"></i><span data-i18n="legend.target">target</span></span>
+          </div>
+        </div>
+        <p id="spread" class="line">—</p>
+        <p class="hint" data-i18n="popup.hint"></p>
+      </section>
+
+      <footer id="prefs" class="prefs" data-i18n-aria-label="prefs.label"></footer>
+      <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

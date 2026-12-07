@@ -1,0 +1,4 @@
+{
+  "extName": { "message": "Audio Leveler" },
+  "extDescription": { "message": "Выравнивание громкости YouTube и другого звука вкладки в реальном времени. Вся обработка — локально." }
+}

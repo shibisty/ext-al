@@ -1,0 +1,30 @@
+{
+  "name": "audio-leveler",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite build --watch --mode development",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run typecheck && npm test && npm run build",
+    "e2e": "node e2e/run.cjs",
+    "e2e:ext": "node e2e/extension.mjs",
+    "e2e:soak": "node e2e/run.cjs soak",
+    "soak": "node bench/run.cjs soak",
+    "bench:dsp": "node bench/run.cjs dsp",
+    "screenshots": "node e2e/screenshots.mjs"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^22.20.7",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.0.1",
+    "playwright-core": "^1.65.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "extName": { "message": "Audio Leveler" },
+  "extDescription": { "message": "Real-time loudness leveling for YouTube and other browser media. All processing is local." }
+}
